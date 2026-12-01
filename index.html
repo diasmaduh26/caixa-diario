@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- OPCIONAL: SE QUISER, COLE SUA URL E SEU CÓDIGO DENTRO DAS ASPAS DE content="" ABAIXO -->
-  <meta name="cloud-url" content="https://meu-fechamento-caixa-default-rtdb.firebaseio.com">
-  <meta name="cloud-codigo" content="2026">
+  <meta name="cloud-url" content="" />
+  <meta name="cloud-codigo" content="" />
   <title>Fechamento de Caixa — Gestão Financeira</title>
   <style>
     :root {
@@ -169,6 +170,7 @@
       border: 1px solid rgba(255, 255, 255, 0.24);
       padding: 6px 12px;
       border-radius: var(--radius-md);
+      min-height: 40px;
     }
 
     .date-control label {
@@ -178,15 +180,21 @@
       white-space: nowrap;
     }
 
-    .date-control input[type="date"] {
+    .date-control input[type="date"],
+    .date-control select {
       background: transparent;
       border: none;
       color: #ffffff;
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       outline: none;
       cursor: pointer;
+    }
+
+    .date-control select option {
+      color: #0f172a;
+      background: #ffffff;
     }
 
     .date-control input[type="date"]::-webkit-calendar-picker-indicator {
@@ -287,6 +295,15 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--text-secondary);
+    }
+
+    .date-badge-info {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 999px;
     }
 
     .kpi-grid {
@@ -826,17 +843,23 @@
             <span id="saveStatusText">Salvo localmente</span>
           </span>
           <button type="button" class="status-pill" id="cloudPillBtn" title="Configurar sincronização automática entre aparelhos">
-            <span class="dot dot-green" id="cloudStatusDot"></span>
+            <span class="dot dot-gray" id="cloudStatusDot"></span>
             <span id="cloudStatusText">Nuvem: Não configurada</span>
           </button>
         </div>
-        <p class="brand-subtitle">Controle diário consolidado — 6 unidades de negócio</p>
+        <p class="brand-subtitle">Controle diário consolidado com histórico por data — 6 unidades</p>
       </div>
 
       <div class="topbar-controls">
         <div class="date-control">
-          <label for="closingDate">Data do Fechamento:</label>
-          <input type="date" id="closingDate" wfd-id="id0">
+          <label for="closingDate">Data:</label>
+          <input type="date" id="closingDate" />
+        </div>
+        <div class="date-control">
+          <label for="savedDatesSelect">Histórico:</label>
+          <select id="savedDatesSelect" title="Acessar uma data já salva">
+            <option value="">Sem datas salvas</option>
+          </select>
         </div>
       </div>
     </div>
@@ -849,37 +872,37 @@
       <div class="toolbar">
         <div class="toolbar-group">
           <button type="button" class="btn btn-warning-outline btn-full-mobile" id="btnNewDay">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             Novo Dia
           </button>
           <button type="button" class="btn btn-primary" id="btnCopySummary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
             Copiar Resumo
           </button>
           <button type="button" class="btn btn-success" id="btnExportCsv">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M8 13h2"></path><path d="M8 17h2"></path><path d="M14 13h2"></path><path d="M14 17h2"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
             Baixar CSV / Excel
           </button>
         </div>
 
         <div class="toolbar-group">
           <button type="button" class="btn btn-cloud" id="btnOpenCloud">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
             Sincronizar Nuvem
           </button>
           <button type="button" class="btn btn-outline" id="btnOpenTransfer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
             Transferir (Código)
           </button>
           <button type="button" class="btn btn-outline" id="btnExportJson">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
             Exportar .json
           </button>
           <button type="button" class="btn btn-outline" id="btnImportJson">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
             Importar .json
           </button>
-          <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" wfd-id="id1">
+          <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" />
         </div>
       </div>
     </section>
@@ -888,6 +911,7 @@
     <section class="kpi-section" aria-label="Resumo Consolidado">
       <div class="section-header">
         <h2 class="section-title">Painel Consolidado do Dia</h2>
+        <span class="date-badge-info" id="activeDateLabel">Fechamento de hoje</span>
       </div>
 
       <div class="kpi-grid">
@@ -934,7 +958,7 @@
   </main>
 
   <footer class="app-footer">
-    Os lançamentos são salvos automaticamente na nuvem (quando configurada) e neste aparelho.
+    Cada data mantém seus valores salvos separadamente. Use o seletor <strong>Data</strong> ou <strong>Histórico</strong> no topo para consultar dias anteriores.
   </footer>
 
   <!-- Modal Novo Dia -->
@@ -942,23 +966,23 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="modalTitleNewDay">Iniciar Novo Dia</h3>
-        <button type="button" class="modal-close" data-close-modal="newDayModal" aria-label="Fechar">×</button>
+        <button type="button" class="modal-close" data-close-modal="newDayModal" aria-label="Fechar">&times;</button>
       </div>
       <div class="modal-body">
-        <p>Esta ação prepara os caixas para o próximo fechamento:</p>
+        <p>O dia atual (<strong><span id="newDayFromLabel"></span></strong>) continuará salvo no histórico! Para a nova data:</p>
         <ul class="modal-list">
-          <li>O <strong>Saldo Final</strong> atual de cada unidade será transferido para o <strong>Saldo Inicial</strong>.</li>
-          <li>Os campos de saída (<strong>PGTO, Prestirol, Prest Service, Prest Engenho</strong>) serão zerados.</li>
+          <li>O <strong>Saldo Final</strong> atual de cada unidade será copiado para o <strong>Saldo Inicial</strong> do novo dia.</li>
+          <li>Os campos de saída (<strong>PGTO, Prestirol, Prest Service, Prest Engenho</strong>) começarão zerados.</li>
         </ul>
 
         <div class="modal-field">
           <label for="nextDayDateInput">Data do novo fechamento:</label>
-          <input type="date" id="nextDayDateInput" wfd-id="id21">
+          <input type="date" id="nextDayDateInput" />
         </div>
 
         <label class="modal-option">
-          <input type="checkbox" id="resetSicoobCheck" wfd-id="id22">
-          <span>Zerar também os campos do <strong>Sicoob</strong></span>
+          <input type="checkbox" id="resetSicoobCheck" />
+          <span>Zerar também os campos do <strong>Sicoob</strong> no novo dia</span>
         </label>
       </div>
       <div class="modal-footer">
@@ -973,32 +997,32 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="modalTitleCloud">Sincronização Automática em Nuvem</h3>
-        <button type="button" class="modal-close" data-close-modal="cloudModal" aria-label="Fechar">×</button>
+        <button type="button" class="modal-close" data-close-modal="cloudModal" aria-label="Fechar">&times;</button>
       </div>
       <div class="modal-body">
         <div class="info-box">
-          <strong>Para aparecer em qualquer PC/celular sem configurar de novo:</strong><br>
-          Preencha os 2 campos abaixo, clique em <strong>Salvar e Conectar</strong> e depois clique em <strong>📋 Copiar HTML já Configurado</strong> para colar no seu GitHub!
+          <strong>Para aparecer em qualquer PC/celular sem configurar de novo:</strong><br />
+          Preencha os 2 campos abaixo, clique em <strong>Salvar e Conectar</strong> e depois clique em <strong>📋 Copiar HTML já Configurado</strong> para atualizar o <code>index.html</code> no seu GitHub!
         </div>
 
         <div class="modal-field">
           <label for="cloudUrlInput">URL do Firebase Realtime Database:</label>
-          <input type="url" id="cloudUrlInput" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" wfd-id="id23">
+          <input type="url" id="cloudUrlInput" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" />
         </div>
 
         <div class="modal-field">
           <label for="cloudKeyInput">Código da Empresa / Pasta Secreta:</label>
-          <input type="text" id="cloudKeyInput" placeholder="Ex: minha-empresa-2026" wfd-id="id24">
+          <input type="text" id="cloudKeyInput" placeholder="Ex: minha-empresa-2026" />
         </div>
 
         <label class="modal-option">
-          <input type="checkbox" id="cloudAutoSyncCheck" checked="" wfd-id="id25">
+          <input type="checkbox" id="cloudAutoSyncCheck" checked />
           <span><strong>Sincronização automática</strong> (envia ao digitar e atualiza sozinho)</span>
         </label>
 
         <div class="cloud-actions-row">
           <button type="button" class="btn btn-outline" id="btnCloudPullNow">⬇️ Puxar da Nuvem Agora</button>
-          <button type="button" class="btn btn-outline" id="btnCloudPushNow">⬆️ Enviar para Nuvem Agora</button>
+          <button type="button" class="btn btn-outline" id="btnCloudPushNow">⬆️ Enviar Tudo p/ Nuvem</button>
         </div>
 
         <button type="button" class="btn btn-primary" id="btnCopyConfiguredHtml">
@@ -1018,21 +1042,21 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="modalTitleTransfer">Transferir para Outro Aparelho</h3>
-        <button type="button" class="modal-close" data-close-modal="transferModal" aria-label="Fechar">×</button>
+        <button type="button" class="modal-close" data-close-modal="transferModal" aria-label="Fechar">&times;</button>
       </div>
       <div class="modal-body">
-        <p>Copie o código abaixo, envie pelo WhatsApp e cole no outro aparelho.</p>
+        <p>Transfere os dados da data selecionada (<strong><span id="transferDateLabel"></span></strong>) via WhatsApp.</p>
 
         <div class="modal-field">
-          <label for="transferCodeOut">1. Código atual deste aparelho (Enviar):</label>
-          <textarea id="transferCodeOut" rows="3" readonly=""></textarea>
+          <label for="transferCodeOut">1. Código da data atual (Enviar):</label>
+          <textarea id="transferCodeOut" rows="3" readonly></textarea>
           <div class="cloud-actions-row">
             <button type="button" class="btn btn-primary" id="btnCopyTransferCode">Copiar Código</button>
             <button type="button" class="btn btn-outline" id="btnCopyTransferLink">Copiar Link Direto</button>
           </div>
         </div>
 
-        <hr class="divider-dashed">
+        <hr class="divider-dashed" />
 
         <div class="modal-field">
           <label for="transferCodeIn">2. Receber de outro aparelho (Colar):</label>
@@ -1054,6 +1078,7 @@
       "use strict";
 
       const STORAGE_KEY = "fechamento_caixa_standalone_v1";
+      const STORAGE_HISTORY_KEY = "fechamento_caixa_history_v2";
       const CLOUD_CONFIG_KEY = "fechamento_caixa_cloud_cfg_v1";
 
       const UNIT_CONFIGS = [
@@ -1107,12 +1132,14 @@
         }
       ];
 
-      let appState = createEmptyState();
+      // Estado multi-dias: allDays[YYYY-MM-DD] = { date, units, updatedAt }
+      let allDays = {};
+      let currentDate = getTodayISO();
       let cloudConfig = { url: "", key: "", autoSync: true };
       let pushTimer = null;
       let pollTimer = null;
       let isCloudBusy = false;
-      let hasLocalSavedData = false;
+      let pendingPushDates = new Set();
 
       function getMetaContent(name) {
         const el = document.querySelector('meta[name="' + name + '"]');
@@ -1144,7 +1171,7 @@
         return parts[2] + "/" + parts[1] + "/" + parts[0];
       }
 
-      function createEmptyState() {
+      function createEmptyDay(dateStr) {
         const units = {};
         UNIT_CONFIGS.forEach(function (cfg) {
           units[cfg.id] = { saldoInicial: 0, pgto: 0 };
@@ -1155,14 +1182,35 @@
             units[cfg.id].sicoob = 0;
           }
         });
-        return { date: getTodayISO(), units: units, updatedAt: null };
+        return { date: dateStr || getTodayISO(), units: units, updatedAt: null };
       }
 
-      function isStateAllZero(state) {
-        if (!state || !state.units) return true;
+      function normalizeDayObject(dateStr, srcObj) {
+        const fresh = createEmptyDay(dateStr);
+        if (srcObj && srcObj.units && typeof srcObj.units === "object") {
+          UNIT_CONFIGS.forEach(function (cfg) {
+            const src = srcObj.units[cfg.id];
+            if (src && typeof src === "object") {
+              fresh.units[cfg.id].saldoInicial = parseBRL(src.saldoInicial);
+              fresh.units[cfg.id].pgto = parseBRL(src.pgto);
+              cfg.outflowExtras.forEach(function (extra) {
+                fresh.units[cfg.id][extra.key] = parseBRL(src[extra.key]);
+              });
+              if (cfg.hasSicoob) {
+                fresh.units[cfg.id].sicoob = parseBRL(src.sicoob);
+              }
+            }
+          });
+        }
+        fresh.updatedAt = srcObj && srcObj.updatedAt ? srcObj.updatedAt : new Date().toISOString();
+        return fresh;
+      }
+
+      function isDayAllZero(dayObj) {
+        if (!dayObj || !dayObj.units) return true;
         for (let i = 0; i < UNIT_CONFIGS.length; i++) {
           const cfg = UNIT_CONFIGS[i];
-          const u = state.units[cfg.id];
+          const u = dayObj.units[cfg.id];
           if (!u) continue;
           if (u.saldoInicial || u.pgto || u.sicoob) return false;
           for (let j = 0; j < cfg.outflowExtras.length; j++) {
@@ -1170,6 +1218,17 @@
           }
         }
         return true;
+      }
+
+      function getCurrentDayState() {
+        return allDays[currentDate] || createEmptyDay(currentDate);
+      }
+
+      function ensureDayInHistory(dateStr) {
+        if (!allDays[dateStr]) {
+          allDays[dateStr] = createEmptyDay(dateStr);
+        }
+        return allDays[dateStr];
       }
 
       function roundCents(num) {
@@ -1267,7 +1326,7 @@
         };
       }
 
-      function calculateConsolidated() {
+      function calculateConsolidated(dayObj) {
         let saldoInicialTotal = 0;
         let totalSaidas = 0;
         let saldoFinalTotal = 0;
@@ -1275,7 +1334,7 @@
         let disponibilidadeTotal = 0;
 
         UNIT_CONFIGS.forEach(function (cfg) {
-          const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
+          const calc = calculateUnitTotals(cfg, dayObj.units[cfg.id]);
           saldoInicialTotal = roundCents(saldoInicialTotal + calc.saldoInicial);
           totalSaidas = roundCents(totalSaidas + calc.totalSaidas);
           saldoFinalTotal = roundCents(saldoFinalTotal + calc.saldoFinal);
@@ -1292,58 +1351,75 @@
         };
       }
 
+      // ========================
+      // ARMAZENAMENTO LOCAL (COM HISTÓRICO POR DATA)
+      // ========================
       function saveToStorage(options) {
         options = options || {};
-        if (!options.skipTimestampUpdate) {
-          appState.updatedAt = new Date().toISOString();
+        const targetDate = options.date || currentDate;
+
+        if (!options.skipTimestampUpdate && allDays[targetDate]) {
+          allDays[targetDate].updatedAt = new Date().toISOString();
         }
+
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          hasLocalSavedData = !isStateAllZero(appState);
+          const payload = {
+            version: 2,
+            lastViewedDate: currentDate,
+            days: allDays,
+            updatedAt: new Date().toISOString()
+          };
+          localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(payload));
           updateSaveBadge(true);
         } catch (err) {
           updateSaveBadge(false);
         }
+
+        refreshSavedDatesSelect();
+
         if (!options.skipCloudPush && isCloudConfigured() && cloudConfig.autoSync) {
-          scheduleCloudPush();
+          if (options.pushAll) {
+            scheduleCloudPushAll();
+          } else if (allDays[targetDate]) {
+            pendingPushDates.add(targetDate);
+            scheduleCloudPush();
+          }
         }
       }
 
       function loadFromStorage() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          applyLoadedState(parsed);
-          hasLocalSavedData = !isStateAllZero(appState);
-        } catch (err) {
-          hasLocalSavedData = false;
-        }
-      }
-
-      function applyLoadedState(parsed) {
-        if (!parsed || typeof parsed !== "object" || !parsed.units) {
-          throw new Error("Formato de dados inválido.");
-        }
-        const fresh = createEmptyState();
-        if (typeof parsed.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
-          fresh.date = parsed.date;
-        }
-        UNIT_CONFIGS.forEach(function (cfg) {
-          const src = parsed.units[cfg.id];
-          if (src && typeof src === "object") {
-            fresh.units[cfg.id].saldoInicial = parseBRL(src.saldoInicial);
-            fresh.units[cfg.id].pgto = parseBRL(src.pgto);
-            cfg.outflowExtras.forEach(function (extra) {
-              fresh.units[cfg.id][extra.key] = parseBRL(src[extra.key]);
-            });
-            if (cfg.hasSicoob) {
-              fresh.units[cfg.id].sicoob = parseBRL(src.sicoob);
+          const rawV2 = localStorage.getItem(STORAGE_HISTORY_KEY);
+          if (rawV2) {
+            const parsedV2 = JSON.parse(rawV2);
+            if (parsedV2 && parsedV2.days && typeof parsedV2.days === "object") {
+              Object.keys(parsedV2.days).forEach(function (dateKey) {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+                  const normalized = normalizeDayObject(dateKey, parsedV2.days[dateKey]);
+                  if (!isDayAllZero(normalized)) {
+                    allDays[dateKey] = normalized;
+                  }
+                }
+              });
             }
           }
-        });
-        fresh.updatedAt = parsed.updatedAt || new Date().toISOString();
-        appState = fresh;
+
+          // Migra dados da versão antiga (v1) se existirem
+          const rawV1 = localStorage.getItem(STORAGE_KEY);
+          if (rawV1) {
+            const parsedV1 = JSON.parse(rawV1);
+            if (parsedV1 && parsedV1.units) {
+              const d = /^\d{4}-\d{2}-\d{2}$/.test(parsedV1.date || "") ? parsedV1.date : getTodayISO();
+              const normalizedV1 = normalizeDayObject(d, parsedV1);
+              if (!isDayAllZero(normalizedV1) && !allDays[d]) {
+                allDays[d] = normalizedV1;
+              }
+            }
+          }
+        } catch (err) {}
+
+        // Define data inicial como hoje (padrão)
+        currentDate = getTodayISO();
       }
 
       function updateSaveBadge(ok) {
@@ -1355,8 +1431,42 @@
         textEl.textContent = "Salvo localmente • " + new Date().toLocaleTimeString("pt-BR");
       }
 
+      function refreshSavedDatesSelect() {
+        const select = document.getElementById("savedDatesSelect");
+        const today = getTodayISO();
+        const dates = Object.keys(allDays).sort(function (a, b) {
+          return b.localeCompare(a); // Mais recente primeiro
+        });
+
+        select.innerHTML = "";
+
+        if (dates.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "Nenhuma data salva";
+          select.appendChild(opt);
+          return;
+        }
+
+        if (!allDays[currentDate]) {
+          const optCurrent = document.createElement("option");
+          optCurrent.value = currentDate;
+          optCurrent.textContent = formatDateBR(currentDate) + " (sem lançamento)";
+          select.appendChild(optCurrent);
+        }
+
+        dates.forEach(function (d) {
+          const opt = document.createElement("option");
+          opt.value = d;
+          opt.textContent = formatDateBR(d) + (d === today ? " (Hoje)" : "");
+          select.appendChild(opt);
+        });
+
+        select.value = currentDate;
+      }
+
       // ========================
-      // SINCRONIZAÇÃO EM NUVEM
+      // SINCRONIZAÇÃO EM NUVEM (POR DATA NO FIREBASE)
       // ========================
       function loadCloudConfig() {
         const metaUrl = getMetaContent("cloud-url");
@@ -1396,10 +1506,16 @@
         return Boolean(cloudConfig.url && cloudConfig.key);
       }
 
-      function getCloudEndpoint() {
+      function getCloudRootEndpoint() {
         const base = cloudConfig.url.trim().replace(/\/+$/, "");
         const safeKey = cloudConfig.key.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
         return base + "/fechamento_" + safeKey + ".json";
+      }
+
+      function getCloudDayEndpoint(dateStr) {
+        const base = cloudConfig.url.trim().replace(/\/+$/, "");
+        const safeKey = cloudConfig.key.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+        return base + "/fechamento_" + safeKey + "/days/" + dateStr + ".json";
       }
 
       function updateCloudBadge(status, customLabel) {
@@ -1428,11 +1544,45 @@
       function scheduleCloudPush() {
         if (pushTimer) clearTimeout(pushTimer);
         pushTimer = setTimeout(function () {
-          pushToCloud({ silent: true });
-        }, 1200);
+          flushPendingCloudPushes();
+        }, 1000);
       }
 
-      async function pushToCloud(options) {
+      function scheduleCloudPushAll() {
+        if (pushTimer) clearTimeout(pushTimer);
+        pushTimer = setTimeout(function () {
+          pushAllDaysToCloud({ silent: true });
+        }, 1000);
+      }
+
+      async function flushPendingCloudPushes() {
+        if (!isCloudConfigured() || pendingPushDates.size === 0 || isCloudBusy) return;
+        const datesToPush = Array.from(pendingPushDates);
+        pendingPushDates.clear();
+
+        isCloudBusy = true;
+        updateCloudBadge("syncing", "Nuvem: Enviando...");
+        try {
+          for (let i = 0; i < datesToPush.length; i++) {
+            const d = datesToPush[i];
+            if (!allDays[d]) continue;
+            const res = await fetch(getCloudDayEndpoint(d), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(allDays[d])
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+          }
+          updateCloudBadge("ok");
+        } catch (err) {
+          datesToPush.forEach(function (d) { pendingPushDates.add(d); });
+          updateCloudBadge("error");
+        } finally {
+          isCloudBusy = false;
+        }
+      }
+
+      async function pushAllDaysToCloud(options) {
         options = options || {};
         const silent = Boolean(options.silent);
 
@@ -1445,35 +1595,87 @@
         updateCloudBadge("syncing", "Nuvem: Enviando...");
 
         try {
-          if (!appState.updatedAt) appState.updatedAt = new Date().toISOString();
-          const res = await fetch(getCloudEndpoint(), {
+          const payload = {
+            version: 2,
+            days: allDays,
+            updatedAt: new Date().toISOString()
+          };
+          const res = await fetch(getCloudRootEndpoint(), {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(appState)
+            body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
+          pendingPushDates.clear();
           updateCloudBadge("ok");
-          if (!silent) showToast("Valores enviados para a nuvem!", "success");
+          if (!silent) showToast("Todas as datas enviadas para a nuvem!", "success");
           return true;
         } catch (err) {
           updateCloudBadge("error");
-          if (!silent) showToast("Erro ao enviar para a nuvem. Verifique a URL e as Regras do Firebase.", "error");
+          if (!silent) showToast("Erro ao enviar para a nuvem. Verifique a URL e as Regras.", "error");
           return false;
         } finally {
           isCloudBusy = false;
         }
       }
 
+      function mergeRemotePayload(remoteData) {
+        if (!remoteData || typeof remoteData !== "object") return false;
+        let changed = false;
+        const incomingDays = {};
+
+        // Formato v2 (multi-dias)
+        if (remoteData.days && typeof remoteData.days === "object") {
+          Object.keys(remoteData.days).forEach(function (dateKey) {
+            const d = remoteData.days[dateKey];
+            if (d && typeof d === "object" && d.units) {
+              const normalizedDate = /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") ? d.date : dateKey;
+              if (/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate)) {
+                incomingDays[normalizedDate] = normalizeDayObject(normalizedDate, d);
+              }
+            }
+          });
+        }
+
+        // Compatibilidade com formato antigo v1 (unidades direto na raiz)
+        if (remoteData.units && typeof remoteData.units === "object") {
+          const legacyDate = /^\d{4}-\d{2}-\d{2}$/.test(remoteData.date || "") ? remoteData.date : getTodayISO();
+          if (!incomingDays[legacyDate]) {
+            incomingDays[legacyDate] = normalizeDayObject(legacyDate, remoteData);
+          }
+        }
+
+        Object.keys(incomingDays).forEach(function (dateKey) {
+          const rem = incomingDays[dateKey];
+          const loc = allDays[dateKey];
+
+          if (!loc || isDayAllZero(loc)) {
+            if (!isDayAllZero(rem) || !loc) {
+              allDays[dateKey] = rem;
+              changed = true;
+            }
+          } else {
+            const locTime = loc.updatedAt ? Date.parse(loc.updatedAt) : 0;
+            const remTime = rem.updatedAt ? Date.parse(rem.updatedAt) : 0;
+            if (remTime > locTime) {
+              allDays[dateKey] = rem;
+              changed = true;
+            }
+          }
+        });
+
+        return changed;
+      }
+
       async function pullFromCloud(options) {
         options = options || {};
         const silent = Boolean(options.silent);
-        const onlyIfNewer = Boolean(options.onlyIfNewer);
 
         if (!isCloudConfigured()) {
           if (!silent) showToast("Configure a URL e o Código da Empresa primeiro.", "error");
           return false;
         }
-        if (onlyIfNewer && document.activeElement && document.activeElement.classList.contains("currency-input")) {
+        if (silent && document.activeElement && document.activeElement.classList.contains("currency-input")) {
           return false;
         }
         if (isCloudBusy) return false;
@@ -1481,7 +1683,7 @@
         if (!silent) updateCloudBadge("syncing", "Nuvem: Buscando...");
 
         try {
-          const res = await fetch(getCloudEndpoint(), { method: "GET", cache: "no-store" });
+          const res = await fetch(getCloudRootEndpoint(), { method: "GET", cache: "no-store" });
           if (!res.ok) throw new Error("HTTP " + res.status);
           const remoteData = await res.json();
 
@@ -1491,21 +1693,19 @@
             return false;
           }
 
-          if (onlyIfNewer && hasLocalSavedData) {
-            const localTime = appState.updatedAt ? Date.parse(appState.updatedAt) : 0;
-            const remoteTime = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
-            if (remoteTime <= localTime) {
-              updateCloudBadge("ok");
-              return false;
-            }
+          const changed = mergeRemotePayload(remoteData);
+          if (changed) {
+            // Se hoje estiver vazio mas veio uma data recente da nuvem na carga inicial, mantém hoje se existir; senão mostra a mais recente na primeira abertura?
+            // Mantemos a data selecionada pelo usuário; caso ela tenha sido atualizada, recarrega inputs.
+            syncInputsFromState();
+            saveToStorage({ skipTimestampUpdate: true, skipCloudPush: true });
+            showToast(silent ? "Histórico sincronizado da nuvem!" : "Valores atualizados da nuvem!", "success");
+          } else {
+            refreshSavedDatesSelect();
+            if (!silent) showToast("Seus dados já estão atualizados com a nuvem.", "info");
           }
-
-          applyLoadedState(remoteData);
-          syncInputsFromState();
-          saveToStorage({ skipTimestampUpdate: true, skipCloudPush: true });
           updateCloudBadge("ok");
-          showToast(silent ? "Dados carregados da nuvem!" : "Valores atualizados da nuvem!", "success");
-          return true;
+          return changed;
         } catch (err) {
           updateCloudBadge("error");
           if (!silent) showToast("Erro ao buscar dados da nuvem.", "error");
@@ -1521,7 +1721,7 @@
 
         pollTimer = setInterval(function () {
           if (document.visibilityState === "visible") {
-            pullFromCloud({ silent: true, onlyIfNewer: true });
+            pullFromCloud({ silent: true });
           }
         }, 10000);
       }
@@ -1553,27 +1753,23 @@
 
         updateCloudBadge("syncing", "Nuvem: Conectando...");
         try {
-          const res = await fetch(getCloudEndpoint(), { method: "GET", cache: "no-store" });
+          const res = await fetch(getCloudRootEndpoint(), { method: "GET", cache: "no-store" });
           if (!res.ok) throw new Error("Falha de acesso");
           const remoteData = await res.json();
 
-          if (remoteData && remoteData.units) {
-            const localTime = appState.updatedAt ? Date.parse(appState.updatedAt) : 0;
-            const remoteTime = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
-            if (!hasLocalSavedData || remoteTime >= localTime || localTime === 0) {
-              applyLoadedState(remoteData);
-              syncInputsFromState();
-              saveToStorage({ skipTimestampUpdate: true, skipCloudPush: true });
-              showToast("Conectado! Dados carregados da nuvem.", "success");
-            } else {
-              await pushToCloud({ silent: true });
-              showToast("Conectado! Seus dados atuais foram salvos na nuvem.", "success");
-            }
-          } else {
-            await pushToCloud({ silent: true });
-            showToast("Conectado! Caixa inicial enviado para a nuvem.", "success");
+          if (remoteData) {
+            mergeRemotePayload(remoteData);
+            syncInputsFromState();
+            saveToStorage({ skipTimestampUpdate: true, skipCloudPush: true });
           }
+
+          // Envia eventuais datas locais mais novas ou inéditas para a nuvem
+          if (Object.keys(allDays).length > 0) {
+            await pushAllDaysToCloud({ silent: true });
+          }
+
           updateCloudBadge("ok");
+          showToast("Conectado! Histórico sincronizado com a nuvem.", "success");
         } catch (err) {
           updateCloudBadge("error");
           showToast("Não foi possível acessar o Firebase. Confira URL e Regras.", "error");
@@ -1585,6 +1781,7 @@
         saveCloudConfigToStorage();
         if (pollTimer) clearInterval(pollTimer);
         if (pushTimer) clearTimeout(pushTimer);
+        pendingPushDates.clear();
         updateCloudBadge("idle");
         closeModal("cloudModal");
         showToast("Sincronização em nuvem desconectada.", "info");
@@ -1614,6 +1811,9 @@
 
         const toastBox = clone.querySelector("#toastContainer");
         if (toastBox) toastBox.innerHTML = "";
+
+        const histSel = clone.querySelector("#savedDatesSelect");
+        if (histSel) histSel.innerHTML = '<option value="">Sem datas salvas</option>';
 
         clone.querySelectorAll(".modal-backdrop").forEach(function (m) {
           m.classList.remove("open");
@@ -1662,7 +1862,9 @@
       }
 
       function openTransferModal() {
-        document.getElementById("transferCodeOut").value = encodeSyncCode(appState);
+        const dayObj = getCurrentDayState();
+        document.getElementById("transferDateLabel").textContent = formatDateBR(currentDate);
+        document.getElementById("transferCodeOut").value = encodeSyncCode(dayObj);
         document.getElementById("transferCodeIn").value = "";
         document.getElementById("transferModal").classList.add("open");
       }
@@ -1692,13 +1894,39 @@
         }
       }
 
+      function applyImportedDayObject(parsed) {
+        if (!parsed || typeof parsed !== "object") {
+          throw new Error("Formato inválido");
+        }
+        if (parsed.days && typeof parsed.days === "object") {
+          let lastDate = currentDate;
+          Object.keys(parsed.days).forEach(function (dateKey) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && parsed.days[dateKey].units) {
+              allDays[dateKey] = normalizeDayObject(dateKey, parsed.days[dateKey]);
+              allDays[dateKey].updatedAt = new Date().toISOString();
+              lastDate = dateKey;
+            }
+          });
+          currentDate = parsed.activeDate && allDays[parsed.activeDate] ? parsed.activeDate : lastDate;
+          return true;
+        }
+        if (parsed.units && typeof parsed.units === "object") {
+          const d = /^\d{4}-\d{2}-\d{2}$/.test(parsed.date || "") ? parsed.date : currentDate;
+          allDays[d] = normalizeDayObject(d, parsed);
+          allDays[d].updatedAt = new Date().toISOString();
+          currentDate = d;
+          return false;
+        }
+        throw new Error("Formato inválido");
+      }
+
       function checkUrlHashSync() {
         if (!window.location.hash || !window.location.hash.startsWith("#sync=")) return;
         try {
           const raw = decodeURIComponent(window.location.hash.slice(6));
           const parsed = decodeSyncCode(raw);
-          applyLoadedState(parsed);
-          saveToStorage();
+          applyImportedDayObject(parsed);
+          saveToStorage({ date: currentDate });
           if (window.history && window.history.replaceState) {
             window.history.replaceState(null, "", window.location.pathname + window.location.search);
           }
@@ -1800,7 +2028,8 @@
           input.addEventListener("focus", function (e) {
             const unit = e.target.dataset.unit;
             const field = e.target.dataset.field;
-            const currentVal = appState.units[unit][field] || 0;
+            const dayObj = getCurrentDayState();
+            const currentVal = dayObj.units[unit][field] || 0;
             e.target.value = formatInputEditable(currentVal);
             setTimeout(function () {
               if (document.activeElement === e.target) {
@@ -1812,15 +2041,17 @@
           input.addEventListener("input", function (e) {
             const unit = e.target.dataset.unit;
             const field = e.target.dataset.field;
-            appState.units[unit][field] = parseBRL(e.target.value);
+            const dayObj = ensureDayInHistory(currentDate);
+            dayObj.units[unit][field] = parseBRL(e.target.value);
             updateCalculationsUI();
-            saveToStorage();
+            saveToStorage({ date: currentDate });
           });
 
           input.addEventListener("blur", function (e) {
             const unit = e.target.dataset.unit;
             const field = e.target.dataset.field;
-            e.target.value = formatInputDisplay(appState.units[unit][field] || 0);
+            const dayObj = getCurrentDayState();
+            e.target.value = formatInputDisplay(dayObj.units[unit][field] || 0);
           });
 
           input.addEventListener("keydown", function (e) {
@@ -1838,25 +2069,43 @@
         });
       }
 
-      function syncInputsFromState() {
-        document.getElementById("closingDate").value = appState.date;
+      function switchToDate(newDate) {
+        if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) return;
+        currentDate = newDate;
+        syncInputsFromState();
+      }
 
+      function syncInputsFromState() {
+        document.getElementById("closingDate").value = currentDate;
+
+        const today = getTodayISO();
+        const badgeEl = document.getElementById("activeDateLabel");
+        if (currentDate === today) {
+          badgeEl.textContent = "Fechamento de Hoje (" + formatDateBR(currentDate) + ")";
+        } else {
+          badgeEl.textContent = "Visualizando: " + formatDateBR(currentDate);
+        }
+
+        const dayObj = getCurrentDayState();
         const inputs = document.querySelectorAll(".currency-input");
         inputs.forEach(function (input) {
           const unit = input.dataset.unit;
           const field = input.dataset.field;
-          const val = appState.units[unit][field] || 0;
+          const val = dayObj.units[unit][field] || 0;
           input.value = document.activeElement === input
             ? formatInputEditable(val)
             : formatInputDisplay(val);
         });
 
+        refreshSavedDatesSelect();
         updateCalculationsUI();
       }
 
       function updateCalculationsUI() {
+        const dayObj = getCurrentDayState();
+
         UNIT_CONFIGS.forEach(function (cfg) {
-          const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
+          const calc = calculateUnitTotals(cfg, dayObj.units[cfg.id]);
 
           const finalEl = document.getElementById("res_final_" + cfg.id);
           if (finalEl) {
@@ -1873,7 +2122,7 @@
           }
         });
 
-        const kpi = calculateConsolidated();
+        const kpi = calculateConsolidated(dayObj);
         document.getElementById("kpiSaldoInicial").textContent = formatBRLCurrency(kpi.saldoInicialTotal);
         document.getElementById("kpiTotalSaidas").textContent = formatBRLCurrency(kpi.totalSaidas);
         document.getElementById("kpiSaldoFinal").textContent = formatBRLCurrency(kpi.saldoFinalTotal);
@@ -1886,9 +2135,10 @@
       }
 
       function openNewDayModal() {
+        document.getElementById("newDayFromLabel").textContent = formatDateBR(currentDate);
         const nextDateInput = document.getElementById("nextDayDateInput");
         const today = getTodayISO();
-        nextDateInput.value = appState.date >= today ? addDaysISO(appState.date, 1) : today;
+        nextDateInput.value = currentDate >= today ? addDaysISO(currentDate, 1) : today;
         document.getElementById("resetSicoobCheck").checked = false;
         document.getElementById("newDayModal").classList.add("open");
       }
@@ -1897,34 +2147,40 @@
         const nextDate = document.getElementById("nextDayDateInput").value || getTodayISO();
         const resetSicoob = document.getElementById("resetSicoobCheck").checked;
 
+        const sourceDay = getCurrentDayState();
+        const newDay = createEmptyDay(nextDate);
+
         UNIT_CONFIGS.forEach(function (cfg) {
-          const unitData = appState.units[cfg.id];
-          const calc = calculateUnitTotals(cfg, unitData);
-          unitData.saldoInicial = calc.saldoFinal;
-          unitData.pgto = 0;
+          const calc = calculateUnitTotals(cfg, sourceDay.units[cfg.id]);
+          newDay.units[cfg.id].saldoInicial = calc.saldoFinal;
+          newDay.units[cfg.id].pgto = 0;
           cfg.outflowExtras.forEach(function (extra) {
-            unitData[extra.key] = 0;
+            newDay.units[cfg.id][extra.key] = 0;
           });
-          if (cfg.hasSicoob && resetSicoob) {
-            unitData.sicoob = 0;
+          if (cfg.hasSicoob) {
+            newDay.units[cfg.id].sicoob = resetSicoob ? 0 : calc.sicoob;
           }
         });
 
-        appState.date = nextDate;
+        newDay.updatedAt = new Date().toISOString();
+        allDays[nextDate] = newDay;
+        currentDate = nextDate;
+
         syncInputsFromState();
-        saveToStorage();
+        saveToStorage({ date: nextDate });
         closeModal("newDayModal");
-        showToast("Novo dia iniciado! Saldos finais transferidos.", "success");
+        showToast("Novo dia (" + formatDateBR(nextDate) + ") criado! O dia anterior segue salvo.", "success");
       }
 
       function buildSummaryText() {
-        const dateFormatted = formatDateBR(appState.date);
+        const dayObj = getCurrentDayState();
+        const dateFormatted = formatDateBR(currentDate);
         const lines = [];
         lines.push("📊 *FECHAMENTO DE CAIXA — " + dateFormatted + "*");
         lines.push("");
 
         UNIT_CONFIGS.forEach(function (cfg, idx) {
-          const data = appState.units[cfg.id];
+          const data = dayObj.units[cfg.id];
           const calc = calculateUnitTotals(cfg, data);
 
           lines.push("*" + (idx + 1) + ". " + cfg.name + "*");
@@ -1941,7 +2197,7 @@
           lines.push("");
         });
 
-        const kpi = calculateConsolidated();
+        const kpi = calculateConsolidated(dayObj);
         lines.push("────────────────────");
         lines.push("💼 *RESUMO CONSOLIDADO*");
         lines.push("• Saldo Inicial Total: " + formatBRLCurrency(kpi.saldoInicialTotal));
@@ -1954,7 +2210,8 @@
       }
 
       function exportCsv() {
-        const dateFormatted = formatDateBR(appState.date);
+        const dayObj = getCurrentDayState();
+        const dateFormatted = formatDateBR(currentDate);
         const rows = [];
 
         rows.push([
@@ -1964,7 +2221,7 @@
         ]);
 
         UNIT_CONFIGS.forEach(function (cfg) {
-          const data = appState.units[cfg.id];
+          const data = dayObj.units[cfg.id];
           const calc = calculateUnitTotals(cfg, data);
           const extraLabel = cfg.outflowExtras.length > 0
             ? cfg.outflowExtras.map(function (e) { return e.label; }).join(", ")
@@ -1979,12 +2236,12 @@
           ]);
         });
 
-        const kpi = calculateConsolidated();
+        const kpi = calculateConsolidated(dayObj);
         const totalPgto = UNIT_CONFIGS.reduce(function (acc, cfg) {
-          return roundCents(acc + (appState.units[cfg.id].pgto || 0));
+          return roundCents(acc + (dayObj.units[cfg.id].pgto || 0));
         }, 0);
         const totalExtras = UNIT_CONFIGS.reduce(function (acc, cfg) {
-          const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
+          const calc = calculateUnitTotals(cfg, dayObj.units[cfg.id]);
           return roundCents(acc + calc.extrasSum);
         }, 0);
 
@@ -2004,14 +2261,19 @@
           })
           .join("\r\n");
 
-        downloadFile(csvContent, "fechamento-caixa-" + appState.date + ".csv", "text/csv;charset=utf-8;");
-        showToast("Planilha CSV gerada com sucesso!", "success");
+        downloadFile(csvContent, "fechamento-caixa-" + currentDate + ".csv", "text/csv;charset=utf-8;");
+        showToast("Planilha CSV de " + dateFormatted + " gerada!", "success");
       }
 
       function exportJson() {
-        const payload = JSON.stringify(appState, null, 2);
-        downloadFile(payload, "backup-fechamento-caixa-" + appState.date + ".json", "application/json;charset=utf-8;");
-        showToast("Backup (.json) exportado!", "success");
+        const payload = JSON.stringify({
+          version: 2,
+          activeDate: currentDate,
+          days: allDays,
+          exportedAt: new Date().toISOString()
+        }, null, 2);
+        downloadFile(payload, "backup-completo-caixas-" + currentDate + ".json", "application/json;charset=utf-8;");
+        showToast("Backup completo (todas as datas) exportado!", "success");
       }
 
       function handleImportJson(file) {
@@ -2020,9 +2282,9 @@
         reader.onload = function (e) {
           try {
             const parsed = JSON.parse(e.target.result);
-            applyLoadedState(parsed);
+            const isMulti = applyImportedDayObject(parsed);
             syncInputsFromState();
-            saveToStorage();
+            saveToStorage({ date: currentDate, pushAll: isMulti });
             showToast("Backup importado e restaurado com sucesso!", "success");
           } catch (err) {
             showToast("Arquivo de backup inválido ou corrompido.", "error");
@@ -2069,8 +2331,13 @@
         syncInputsFromState();
 
         document.getElementById("closingDate").addEventListener("change", function (e) {
-          appState.date = e.target.value || getTodayISO();
-          saveToStorage();
+          switchToDate(e.target.value || getTodayISO());
+        });
+
+        document.getElementById("savedDatesSelect").addEventListener("change", function (e) {
+          if (e.target.value) {
+            switchToDate(e.target.value);
+          }
         });
 
         document.querySelectorAll("[data-close-modal]").forEach(function (btn) {
@@ -2085,7 +2352,7 @@
         document.getElementById("btnNewDay").addEventListener("click", openNewDayModal);
         document.getElementById("confirmNewDayBtn").addEventListener("click", executeNewDay);
         document.getElementById("btnCopySummary").addEventListener("click", function () {
-          copyTextSafe(buildSummaryText(), "Resumo copiado para a área de transferência!");
+          copyTextSafe(buildSummaryText(), "Resumo de " + formatDateBR(currentDate) + " copiado!");
         });
         document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
         document.getElementById("btnExportJson").addEventListener("click", exportJson);
@@ -2106,7 +2373,7 @@
         document.getElementById("btnCloudSave").addEventListener("click", saveAndConnectCloud);
         document.getElementById("btnCloudDisconnect").addEventListener("click", disconnectCloud);
         document.getElementById("btnCloudPullNow").addEventListener("click", function () { pullFromCloud({ silent: false }); });
-        document.getElementById("btnCloudPushNow").addEventListener("click", function () { pushToCloud({ silent: false }); });
+        document.getElementById("btnCloudPushNow").addEventListener("click", function () { pushAllDaysToCloud({ silent: false }); });
         document.getElementById("btnCopyConfiguredHtml").addEventListener("click", generateConfiguredHtml);
 
         document.getElementById("btnOpenTransfer").addEventListener("click", openTransferModal);
@@ -2126,9 +2393,9 @@
           }
           try {
             const parsed = decodeSyncCode(raw);
-            applyLoadedState(parsed);
+            applyImportedDayObject(parsed);
             syncInputsFromState();
-            saveToStorage();
+            saveToStorage({ date: currentDate });
             closeModal("transferModal");
             showToast("Valores carregados com sucesso!", "success");
           } catch (err) {
@@ -2136,17 +2403,17 @@
           }
         });
 
-        if (appState.updatedAt) {
+        if (Object.keys(allDays).length > 0) {
           updateSaveBadge(true);
         }
 
         if (isCloudConfigured()) {
           updateCloudBadge("syncing", "Nuvem: Carregando...");
-          pullFromCloud({ silent: true, onlyIfNewer: hasLocalSavedData });
+          pullFromCloud({ silent: true });
           startCloudPolling();
           document.addEventListener("visibilitychange", function () {
             if (document.visibilityState === "visible" && cloudConfig.autoSync) {
-              pullFromCloud({ silent: true, onlyIfNewer: true });
+              pullFromCloud({ silent: true });
             }
           });
         }
@@ -2155,6 +2422,5 @@
       document.addEventListener("DOMContentLoaded", init);
     })();
   </script>
-
-
-</body></html>
+</body>
+</html>
