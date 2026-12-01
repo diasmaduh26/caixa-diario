@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- OPCIONAL: SE QUISER, COLE SUA URL E SEU CÓDIGO DENTRO DAS ASPAS DE content="" ABAIXO -->
+  <meta name="cloud-url" content="" />
+  <meta name="cloud-codigo" content="" />
   <title>Fechamento de Caixa — Gestão Financeira</title>
   <style>
     :root {
@@ -621,7 +624,7 @@
       background: var(--bg-surface);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-lg);
-      max-width: 520px;
+      max-width: 540px;
       width: 100%;
       max-height: 92vh;
       display: flex;
@@ -716,8 +719,6 @@
       border-color: var(--border-focus);
     }
 
-    .field-hint { font-size: 0.76rem; color: var(--text-muted); line-height: 1.4; }
-
     .info-box {
       background: #f0f9ff;
       border: 1px solid #bae6fd;
@@ -726,14 +727,6 @@
       font-size: 0.8rem;
       color: #0c4a6e;
       line-height: 1.5;
-    }
-
-    .info-box code {
-      background: rgba(255, 255, 255, 0.8);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 0.76rem;
-      word-break: break-all;
     }
 
     .cloud-actions-row {
@@ -985,8 +978,8 @@
       </div>
       <div class="modal-body">
         <div class="info-box">
-          <strong>Conexão automática entre aparelhos:</strong><br />
-          Quando configurada diretamente no código (<code>CLOUD_FIXA_URL</code> e <code>CLOUD_FIXA_CODIGO</code>), qualquer computador ou celular já abre conectado automaticamente nos mesmos valores.
+          <strong>Para aparecer em qualquer PC/celular sem configurar de novo:</strong><br />
+          Preencha os 2 campos abaixo, clique em <strong>Salvar e Conectar</strong> e depois clique em <strong>📋 Copiar HTML já Configurado</strong> para colar no seu GitHub!
         </div>
 
         <div class="modal-field">
@@ -1008,6 +1001,10 @@
           <button type="button" class="btn btn-outline" id="btnCloudPullNow">⬇️ Puxar da Nuvem Agora</button>
           <button type="button" class="btn btn-outline" id="btnCloudPushNow">⬆️ Enviar para Nuvem Agora</button>
         </div>
+
+        <button type="button" class="btn btn-primary" id="btnCopyConfiguredHtml">
+          📋 Copiar HTML já Configurado (p/ colar no GitHub)
+        </button>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-danger-outline" id="btnCloudDisconnect">Desconectar</button>
@@ -1056,13 +1053,6 @@
   <script>
     (function () {
       "use strict";
-
-      // =========================================================================
-      // ✏️ PREENCHA ESTAS 2 LINHAS PARA ABRIR JÁ CONECTADO EM QUALQUER COMPUTADOR
-      // =========================================================================
-      const CLOUD_FIXA_URL = "";    // <-- Cole entre as aspas sua URL do Firebase (ex: "https://meu-caixa-default-rtdb.firebaseio.com")
-      const CLOUD_FIXA_CODIGO = ""; // <-- Cole entre as aspas o seu Código da Empresa (ex: "caixa-loja-2026")
-      // =========================================================================
 
       const STORAGE_KEY = "fechamento_caixa_standalone_v1";
       const CLOUD_CONFIG_KEY = "fechamento_caixa_cloud_cfg_v1";
@@ -1125,53 +1115,59 @@
       let isCloudBusy = false;
       let hasLocalSavedData = false;
 
+      function getMetaContent(name) {
+        const el = document.querySelector('meta[name="' + name + '"]');
+        return el && el.getAttribute("content") ? el.getAttribute("content").trim() : "";
+      }
+
       function getTodayISO() {
         const now = new Date();
         const year = now.getFullYear();
         const month = String(now.getMonth() + 1).padStart(2, "0");
         const day = String(now.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
+        return year + "-" + month + "-" + day;
       }
 
       function addDaysISO(isoDate, days) {
         if (!isoDate) return getTodayISO();
-        const [y, m, d] = isoDate.split("-").map(Number);
-        const dt = new Date(y, m - 1, d);
+        const parts = isoDate.split("-").map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
         dt.setDate(dt.getDate() + days);
         const year = dt.getFullYear();
         const month = String(dt.getMonth() + 1).padStart(2, "0");
         const day = String(dt.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
+        return year + "-" + month + "-" + day;
       }
 
       function formatDateBR(isoDate) {
         if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || "";
-        const [y, m, d] = isoDate.split("-");
-        return `${d}/${m}/${y}`;
+        const parts = isoDate.split("-");
+        return parts[2] + "/" + parts[1] + "/" + parts[0];
       }
 
       function createEmptyState() {
         const units = {};
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           units[cfg.id] = { saldoInicial: 0, pgto: 0 };
-          cfg.outflowExtras.forEach((extra) => {
+          cfg.outflowExtras.forEach(function (extra) {
             units[cfg.id][extra.key] = 0;
           });
           if (cfg.hasSicoob) {
             units[cfg.id].sicoob = 0;
           }
         });
-        return { date: getTodayISO(), units, updatedAt: null };
+        return { date: getTodayISO(), units: units, updatedAt: null };
       }
 
       function isStateAllZero(state) {
         if (!state || !state.units) return true;
-        for (const cfg of UNIT_CONFIGS) {
+        for (let i = 0; i < UNIT_CONFIGS.length; i++) {
+          const cfg = UNIT_CONFIGS[i];
           const u = state.units[cfg.id];
           if (!u) continue;
           if (u.saldoInicial || u.pgto || u.sicoob) return false;
-          for (const extra of cfg.outflowExtras) {
-            if (u[extra.key]) return false;
+          for (let j = 0; j < cfg.outflowExtras.length; j++) {
+            if (u[cfg.outflowExtras[j].key]) return false;
           }
         }
         return true;
@@ -1225,7 +1221,7 @@
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
         });
-        return clean < 0 ? `-R$ ${formatted}` : `R$ ${formatted}`;
+        return clean < 0 ? "-R$ " + formatted : "R$ " + formatted;
       }
 
       function formatInputDisplay(num) {
@@ -1252,7 +1248,7 @@
         const pgto = roundCents(unitData.pgto || 0);
 
         let extrasSum = 0;
-        cfg.outflowExtras.forEach((extra) => {
+        cfg.outflowExtras.forEach(function (extra) {
           extrasSum = roundCents(extrasSum + roundCents(unitData[extra.key] || 0));
         });
 
@@ -1261,7 +1257,15 @@
         const sicoob = cfg.hasSicoob ? roundCents(unitData.sicoob || 0) : 0;
         const totalGeral = cfg.hasSicoob ? roundCents(saldoFinal + sicoob) : saldoFinal;
 
-        return { saldoInicial, pgto, extrasSum, totalSaidas, saldoFinal, sicoob, totalGeral };
+        return {
+          saldoInicial: saldoInicial,
+          pgto: pgto,
+          extrasSum: extrasSum,
+          totalSaidas: totalSaidas,
+          saldoFinal: saldoFinal,
+          sicoob: sicoob,
+          totalGeral: totalGeral
+        };
       }
 
       function calculateConsolidated() {
@@ -1271,7 +1275,7 @@
         let totalSicoob = 0;
         let disponibilidadeTotal = 0;
 
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
           saldoInicialTotal = roundCents(saldoInicialTotal + calc.saldoInicial);
           totalSaidas = roundCents(totalSaidas + calc.totalSaidas);
@@ -1280,22 +1284,28 @@
           disponibilidadeTotal = roundCents(disponibilidadeTotal + calc.totalGeral);
         });
 
-        return { saldoInicialTotal, totalSaidas, saldoFinalTotal, totalSicoob, disponibilidadeTotal };
+        return {
+          saldoInicialTotal: saldoInicialTotal,
+          totalSaidas: totalSaidas,
+          saldoFinalTotal: saldoFinalTotal,
+          totalSicoob: totalSicoob,
+          disponibilidadeTotal: disponibilidadeTotal
+        };
       }
 
-      function saveToStorage(options = {}) {
-        const { skipTimestampUpdate = false, skipCloudPush = false } = options;
-        if (!skipTimestampUpdate) {
+      function saveToStorage(options) {
+        options = options || {};
+        if (!options.skipTimestampUpdate) {
           appState.updatedAt = new Date().toISOString();
         }
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          hasLocalSavedData = true;
+          hasLocalSavedData = !isStateAllZero(appState);
           updateSaveBadge(true);
         } catch (err) {
           updateSaveBadge(false);
         }
-        if (!skipCloudPush && isCloudConfigured() && cloudConfig.autoSync) {
+        if (!options.skipCloudPush && isCloudConfigured() && cloudConfig.autoSync) {
           scheduleCloudPush();
         }
       }
@@ -1320,12 +1330,12 @@
         if (typeof parsed.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
           fresh.date = parsed.date;
         }
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           const src = parsed.units[cfg.id];
           if (src && typeof src === "object") {
             fresh.units[cfg.id].saldoInicial = parseBRL(src.saldoInicial);
             fresh.units[cfg.id].pgto = parseBRL(src.pgto);
-            cfg.outflowExtras.forEach((extra) => {
+            cfg.outflowExtras.forEach(function (extra) {
               fresh.units[cfg.id][extra.key] = parseBRL(src[extra.key]);
             });
             if (cfg.hasSicoob) {
@@ -1343,18 +1353,20 @@
           textEl.textContent = "Armazenamento local bloqueado";
           return;
         }
-        const timeStr = new Date().toLocaleTimeString("pt-BR");
-        textEl.textContent = `Salvo localmente • ${timeStr}`;
+        textEl.textContent = "Salvo localmente • " + new Date().toLocaleTimeString("pt-BR");
       }
 
       // ========================
       // SINCRONIZAÇÃO EM NUVEM
       // ========================
       function loadCloudConfig() {
-        if (CLOUD_FIXA_URL.trim() && CLOUD_FIXA_CODIGO.trim()) {
+        const metaUrl = getMetaContent("cloud-url");
+        const metaKey = getMetaContent("cloud-codigo");
+
+        if (metaUrl && metaKey) {
           cloudConfig = {
-            url: CLOUD_FIXA_URL.trim(),
-            key: CLOUD_FIXA_CODIGO.trim(),
+            url: metaUrl.replace(/\/+$/, ""),
+            key: metaKey,
             autoSync: true
           };
           updateCloudBadge("idle");
@@ -1388,7 +1400,7 @@
       function getCloudEndpoint() {
         const base = cloudConfig.url.trim().replace(/\/+$/, "");
         const safeKey = cloudConfig.key.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-        return `${base}/fechamento_${safeKey}.json`;
+        return base + "/fechamento_" + safeKey + ".json";
       }
 
       function updateCloudBadge(status, customLabel) {
@@ -1410,19 +1422,21 @@
           text.textContent = customLabel || "Nuvem: Erro de conexão";
         } else {
           dot.classList.add("dot-green");
-          const hhmmss = new Date().toLocaleTimeString("pt-BR");
-          text.textContent = customLabel || `Nuvem: Conectada • ${hhmmss}`;
+          text.textContent = customLabel || "Nuvem: Conectada • " + new Date().toLocaleTimeString("pt-BR");
         }
       }
 
       function scheduleCloudPush() {
         if (pushTimer) clearTimeout(pushTimer);
-        pushTimer = setTimeout(() => {
+        pushTimer = setTimeout(function () {
           pushToCloud({ silent: true });
         }, 1200);
       }
 
-      async function pushToCloud({ silent = false } = {}) {
+      async function pushToCloud(options) {
+        options = options || {};
+        const silent = Boolean(options.silent);
+
         if (!isCloudConfigured()) {
           if (!silent) showToast("Configure a URL e o Código da Empresa primeiro.", "error");
           return false;
@@ -1438,7 +1452,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(appState)
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error("HTTP " + res.status);
           updateCloudBadge("ok");
           if (!silent) showToast("Valores enviados para a nuvem!", "success");
           return true;
@@ -1451,7 +1465,11 @@
         }
       }
 
-      async function pullFromCloud({ silent = false, onlyIfNewer = false } = {}) {
+      async function pullFromCloud(options) {
+        options = options || {};
+        const silent = Boolean(options.silent);
+        const onlyIfNewer = Boolean(options.onlyIfNewer);
+
         if (!isCloudConfigured()) {
           if (!silent) showToast("Configure a URL e o Código da Empresa primeiro.", "error");
           return false;
@@ -1465,7 +1483,7 @@
 
         try {
           const res = await fetch(getCloudEndpoint(), { method: "GET", cache: "no-store" });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error("HTTP " + res.status);
           const remoteData = await res.json();
 
           if (!remoteData) {
@@ -1502,7 +1520,7 @@
         if (pollTimer) clearInterval(pollTimer);
         if (!isCloudConfigured() || !cloudConfig.autoSync) return;
 
-        pollTimer = setInterval(() => {
+        pollTimer = setInterval(function () {
           if (document.visibilityState === "visible") {
             pullFromCloud({ silent: true, onlyIfNewer: true });
           }
@@ -1530,7 +1548,7 @@
           return;
         }
 
-        cloudConfig = { url, key, autoSync };
+        cloudConfig = { url: url, key: key, autoSync: autoSync };
         saveCloudConfigToStorage();
         startCloudPolling();
 
@@ -1557,7 +1575,6 @@
             showToast("Conectado! Caixa inicial enviado para a nuvem.", "success");
           }
           updateCloudBadge("ok");
-          closeModal("cloudModal");
         } catch (err) {
           updateCloudBadge("error");
           showToast("Não foi possível acessar o Firebase. Confira URL e Regras.", "error");
@@ -1574,6 +1591,49 @@
         showToast("Sincronização em nuvem desconectada.", "info");
       }
 
+      function generateConfiguredHtml() {
+        const url = document.getElementById("cloudUrlInput").value.trim().replace(/\/+$/, "");
+        const key = document.getElementById("cloudKeyInput").value.trim();
+
+        if (!url || !url.startsWith("https://")) {
+          showToast("Preencha primeiro a URL do Firebase (https://...).", "error");
+          return;
+        }
+        if (!key) {
+          showToast("Preencha primeiro o Código da Empresa.", "error");
+          return;
+        }
+
+        const clone = document.documentElement.cloneNode(true);
+        const metaUrl = clone.querySelector('meta[name="cloud-url"]');
+        const metaKey = clone.querySelector('meta[name="cloud-codigo"]');
+        if (metaUrl) metaUrl.setAttribute("content", url);
+        if (metaKey) metaKey.setAttribute("content", key);
+
+        const grid = clone.querySelector("#unitsGrid");
+        if (grid) grid.innerHTML = "";
+
+        const toastBox = clone.querySelector("#toastContainer");
+        if (toastBox) toastBox.innerHTML = "";
+
+        clone.querySelectorAll(".modal-backdrop").forEach(function (m) {
+          m.classList.remove("open");
+        });
+
+        ["kpiSaldoInicial", "kpiTotalSaidas", "kpiSaldoFinal", "kpiTotalSicoob", "kpiDisponibilidade"].forEach(function (id) {
+          const el = clone.querySelector("#" + id);
+          if (el) el.textContent = "R$ 0,00";
+        });
+
+        const saveTxt = clone.querySelector("#saveStatusText");
+        if (saveTxt) saveTxt.textContent = "Salvo localmente";
+        const cloudTxt = clone.querySelector("#cloudStatusText");
+        if (cloudTxt) cloudTxt.textContent = "Nuvem: Não configurada";
+
+        const htmlOut = "<!DOCTYPE html>\n" + clone.outerHTML;
+        copyTextSafe(htmlOut, "HTML completo com sua URL copiado! Agora cole no index.html do GitHub.");
+      }
+
       // ========================
       // TRANSFERÊNCIA POR CÓDIGO / LINK
       // ========================
@@ -1581,7 +1641,7 @@
         const json = JSON.stringify(obj);
         const bytes = new TextEncoder().encode(json);
         let bin = "";
-        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        bytes.forEach(function (b) { bin += String.fromCharCode(b); });
         return "CX1:" + btoa(bin);
       }
 
@@ -1603,8 +1663,7 @@
       }
 
       function openTransferModal() {
-        const code = encodeSyncCode(appState);
-        document.getElementById("transferCodeOut").value = code;
+        document.getElementById("transferCodeOut").value = encodeSyncCode(appState);
         document.getElementById("transferCodeIn").value = "";
         document.getElementById("transferModal").classList.add("open");
       }
@@ -1644,9 +1703,13 @@
           if (window.history && window.history.replaceState) {
             window.history.replaceState(null, "", window.location.pathname + window.location.search);
           }
-          setTimeout(() => showToast("Valores recebidos pelo link com sucesso!", "success"), 300);
+          setTimeout(function () {
+            showToast("Valores recebidos pelo link com sucesso!", "success");
+          }, 300);
         } catch (err) {
-          setTimeout(() => showToast("Link de sincronização inválido.", "error"), 300);
+          setTimeout(function () {
+            showToast("Link de sincronização inválido.", "error");
+          }, 300);
         }
       }
 
@@ -1657,62 +1720,55 @@
         const grid = document.getElementById("unitsGrid");
         grid.innerHTML = "";
 
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           const card = document.createElement("article");
           card.className = "unit-card";
           card.dataset.unitId = cfg.id;
 
           let fieldsHTML = "";
-          fieldsHTML += createInputFieldHTML(cfg.id, "saldoInicial", "Saldo Inicial", "Entrada", "badge-in", "");
+          fieldsHTML += createInputFieldHTML(cfg.id, "saldoInicial", "Saldo Inicial", "Entrada", "badge-in", "", "");
           fieldsHTML += createInputFieldHTML(cfg.id, "pgto", "PGTO", "Saída", "badge-out", "is-outflow", "outflow-text");
 
-          cfg.outflowExtras.forEach((extra) => {
+          cfg.outflowExtras.forEach(function (extra) {
             fieldsHTML += createInputFieldHTML(cfg.id, extra.key, extra.label, "Saída", "badge-out", "is-outflow", "outflow-text");
           });
 
           if (cfg.hasSicoob) {
-            fieldsHTML += `<hr class="divider-dashed" />`;
+            fieldsHTML += '<hr class="divider-dashed" />';
             fieldsHTML += createInputFieldHTML(cfg.id, "sicoob", "Sicoob", "Banco", "badge-bank", "is-bank", "bank-text");
           }
 
           const totalGeralRowHTML = cfg.hasSicoob
-            ? `
-              <div class="result-row total-geral-row">
-                <div class="result-label-group">
-                  <span class="result-label">Total Geral (Final)</span>
-                  <span class="result-formula">Saldo Final + Sicoob</span>
-                </div>
-                <strong class="result-value tabular-nums" id="res_total_${cfg.id}">R$ 0,00</strong>
-              </div>
-            `
+            ? '<div class="result-row total-geral-row">' +
+                '<div class="result-label-group">' +
+                  '<span class="result-label">Total Geral (Final)</span>' +
+                  '<span class="result-formula">Saldo Final + Sicoob</span>' +
+                '</div>' +
+                '<strong class="result-value tabular-nums" id="res_total_' + cfg.id + '">R$ 0,00</strong>' +
+              '</div>'
             : "";
 
-          card.innerHTML = `
-            <div class="unit-header">
-              <div class="unit-name-wrap">
-                <span class="unit-index">${cfg.number}</span>
-                <h3 class="unit-title">${cfg.name}</h3>
-              </div>
-              <span class="unit-tag ${cfg.hasSicoob ? "has-bank" : ""}">
-                ${cfg.hasSicoob ? "Caixa + Sicoob" : "Caixa Direto"}
-              </span>
-            </div>
-
-            <div class="unit-body">
-              ${fieldsHTML}
-            </div>
-
-            <div class="unit-results">
-              <div class="result-row">
-                <div class="result-label-group">
-                  <span class="result-label">Saldo Final</span>
-                  <span class="result-formula">${cfg.formulaHint}</span>
-                </div>
-                <strong class="result-value tabular-nums" id="res_final_${cfg.id}">R$ 0,00</strong>
-              </div>
-              ${totalGeralRowHTML}
-            </div>
-          `;
+          card.innerHTML =
+            '<div class="unit-header">' +
+              '<div class="unit-name-wrap">' +
+                '<span class="unit-index">' + cfg.number + '</span>' +
+                '<h3 class="unit-title">' + cfg.name + '</h3>' +
+              '</div>' +
+              '<span class="unit-tag ' + (cfg.hasSicoob ? "has-bank" : "") + '">' +
+                (cfg.hasSicoob ? "Caixa + Sicoob" : "Caixa Direto") +
+              '</span>' +
+            '</div>' +
+            '<div class="unit-body">' + fieldsHTML + '</div>' +
+            '<div class="unit-results">' +
+              '<div class="result-row">' +
+                '<div class="result-label-group">' +
+                  '<span class="result-label">Saldo Final</span>' +
+                  '<span class="result-formula">' + cfg.formulaHint + '</span>' +
+                '</div>' +
+                '<strong class="result-value tabular-nums" id="res_final_' + cfg.id + '">R$ 0,00</strong>' +
+              '</div>' +
+              totalGeralRowHTML +
+            '</div>';
 
           grid.appendChild(card);
         });
@@ -1720,61 +1776,55 @@
         bindInputEvents();
       }
 
-      function createInputFieldHTML(unitId, fieldKey, label, badgeText, badgeClass, wrapClass = "", inputExtraClass = "") {
-        const inputId = `inp_${unitId}_${fieldKey}`;
-        return `
-          <div class="field-row">
-            <div class="field-label-row">
-              <label class="field-label" for="${inputId}">${label}</label>
-              <span class="field-badge ${badgeClass}">${badgeText}</span>
-            </div>
-            <div class="currency-input-wrap ${wrapClass}">
-              <span class="currency-prefix">R$</span>
-              <input
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                id="${inputId}"
-                class="currency-input ${inputExtraClass}"
-                data-unit="${unitId}"
-                data-field="${fieldKey}"
-                placeholder="0,00"
-              />
-            </div>
-          </div>
-        `;
+      function createInputFieldHTML(unitId, fieldKey, label, badgeText, badgeClass, wrapClass, inputExtraClass) {
+        const inputId = "inp_" + unitId + "_" + fieldKey;
+        return (
+          '<div class="field-row">' +
+            '<div class="field-label-row">' +
+              '<label class="field-label" for="' + inputId + '">' + label + '</label>' +
+              '<span class="field-badge ' + badgeClass + '">' + badgeText + '</span>' +
+            '</div>' +
+            '<div class="currency-input-wrap ' + (wrapClass || "") + '">' +
+              '<span class="currency-prefix">R$</span>' +
+              '<input type="text" inputmode="decimal" autocomplete="off" id="' + inputId + '" ' +
+                'class="currency-input ' + (inputExtraClass || "") + '" ' +
+                'data-unit="' + unitId + '" data-field="' + fieldKey + '" placeholder="0,00" />' +
+            '</div>' +
+          '</div>'
+        );
       }
 
       function bindInputEvents() {
         const inputs = document.querySelectorAll(".currency-input");
 
-        inputs.forEach((input) => {
-          input.addEventListener("focus", (e) => {
-            const { unit, field } = e.target.dataset;
+        inputs.forEach(function (input) {
+          input.addEventListener("focus", function (e) {
+            const unit = e.target.dataset.unit;
+            const field = e.target.dataset.field;
             const currentVal = appState.units[unit][field] || 0;
             e.target.value = formatInputEditable(currentVal);
-            setTimeout(() => {
+            setTimeout(function () {
               if (document.activeElement === e.target) {
                 e.target.select();
               }
             }, 0);
           });
 
-          input.addEventListener("input", (e) => {
-            const { unit, field } = e.target.dataset;
-            const numericVal = parseBRL(e.target.value);
-            appState.units[unit][field] = numericVal;
+          input.addEventListener("input", function (e) {
+            const unit = e.target.dataset.unit;
+            const field = e.target.dataset.field;
+            appState.units[unit][field] = parseBRL(e.target.value);
             updateCalculationsUI();
             saveToStorage();
           });
 
-          input.addEventListener("blur", (e) => {
-            const { unit, field } = e.target.dataset;
-            const numericVal = appState.units[unit][field] || 0;
-            e.target.value = formatInputDisplay(numericVal);
+          input.addEventListener("blur", function (e) {
+            const unit = e.target.dataset.unit;
+            const field = e.target.dataset.field;
+            e.target.value = formatInputDisplay(appState.units[unit][field] || 0);
           });
 
-          input.addEventListener("keydown", (e) => {
+          input.addEventListener("keydown", function (e) {
             if (e.key === "Enter") {
               e.preventDefault();
               const allInputs = Array.from(document.querySelectorAll(".currency-input"));
@@ -1793,8 +1843,9 @@
         document.getElementById("closingDate").value = appState.date;
 
         const inputs = document.querySelectorAll(".currency-input");
-        inputs.forEach((input) => {
-          const { unit, field } = input.dataset;
+        inputs.forEach(function (input) {
+          const unit = input.dataset.unit;
+          const field = input.dataset.field;
           const val = appState.units[unit][field] || 0;
           input.value = document.activeElement === input
             ? formatInputEditable(val)
@@ -1805,17 +1856,17 @@
       }
 
       function updateCalculationsUI() {
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
 
-          const finalEl = document.getElementById(`res_final_${cfg.id}`);
+          const finalEl = document.getElementById("res_final_" + cfg.id);
           if (finalEl) {
             finalEl.textContent = formatBRLCurrency(calc.saldoFinal);
             finalEl.classList.toggle("is-negative", calc.saldoFinal < 0);
           }
 
           if (cfg.hasSicoob) {
-            const totalEl = document.getElementById(`res_total_${cfg.id}`);
+            const totalEl = document.getElementById("res_total_" + cfg.id);
             if (totalEl) {
               totalEl.textContent = formatBRLCurrency(calc.totalGeral);
               totalEl.classList.toggle("is-negative", calc.totalGeral < 0);
@@ -1847,12 +1898,12 @@
         const nextDate = document.getElementById("nextDayDateInput").value || getTodayISO();
         const resetSicoob = document.getElementById("resetSicoobCheck").checked;
 
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           const unitData = appState.units[cfg.id];
           const calc = calculateUnitTotals(cfg, unitData);
           unitData.saldoInicial = calc.saldoFinal;
           unitData.pgto = 0;
-          cfg.outflowExtras.forEach((extra) => {
+          cfg.outflowExtras.forEach(function (extra) {
             unitData[extra.key] = 0;
           });
           if (cfg.hasSicoob && resetSicoob) {
@@ -1870,23 +1921,23 @@
       function buildSummaryText() {
         const dateFormatted = formatDateBR(appState.date);
         const lines = [];
-        lines.push(`📊 *FECHAMENTO DE CAIXA — ${dateFormatted}*`);
+        lines.push("📊 *FECHAMENTO DE CAIXA — " + dateFormatted + "*");
         lines.push("");
 
-        UNIT_CONFIGS.forEach((cfg, idx) => {
+        UNIT_CONFIGS.forEach(function (cfg, idx) {
           const data = appState.units[cfg.id];
           const calc = calculateUnitTotals(cfg, data);
 
-          lines.push(`*${idx + 1}. ${cfg.name}*`);
-          lines.push(`• Saldo Inicial: ${formatBRLCurrency(calc.saldoInicial)}`);
-          lines.push(`• PGTO: ${formatBRLCurrency(calc.pgto)}`);
-          cfg.outflowExtras.forEach((extra) => {
-            lines.push(`• ${extra.label}: ${formatBRLCurrency(data[extra.key] || 0)}`);
+          lines.push("*" + (idx + 1) + ". " + cfg.name + "*");
+          lines.push("• Saldo Inicial: " + formatBRLCurrency(calc.saldoInicial));
+          lines.push("• PGTO: " + formatBRLCurrency(calc.pgto));
+          cfg.outflowExtras.forEach(function (extra) {
+            lines.push("• " + extra.label + ": " + formatBRLCurrency(data[extra.key] || 0));
           });
-          lines.push(`• Saldo Final: *${formatBRLCurrency(calc.saldoFinal)}*`);
+          lines.push("• Saldo Final: *" + formatBRLCurrency(calc.saldoFinal) + "*");
           if (cfg.hasSicoob) {
-            lines.push(`• Sicoob: ${formatBRLCurrency(calc.sicoob)}`);
-            lines.push(`• Total Geral: *${formatBRLCurrency(calc.totalGeral)}*`);
+            lines.push("• Sicoob: " + formatBRLCurrency(calc.sicoob));
+            lines.push("• Total Geral: *" + formatBRLCurrency(calc.totalGeral) + "*");
           }
           lines.push("");
         });
@@ -1894,11 +1945,11 @@
         const kpi = calculateConsolidated();
         lines.push("────────────────────");
         lines.push("💼 *RESUMO CONSOLIDADO*");
-        lines.push(`• Saldo Inicial Total: ${formatBRLCurrency(kpi.saldoInicialTotal)}`);
-        lines.push(`• Total de Saídas: ${formatBRLCurrency(kpi.totalSaidas)}`);
-        lines.push(`• Saldo Final Total: ${formatBRLCurrency(kpi.saldoFinalTotal)}`);
-        lines.push(`• Total Sicoob: ${formatBRLCurrency(kpi.totalSicoob)}`);
-        lines.push(`• *Disponibilidade Total: ${formatBRLCurrency(kpi.disponibilidadeTotal)}*`);
+        lines.push("• Saldo Inicial Total: " + formatBRLCurrency(kpi.saldoInicialTotal));
+        lines.push("• Total de Saídas: " + formatBRLCurrency(kpi.totalSaidas));
+        lines.push("• Saldo Final Total: " + formatBRLCurrency(kpi.saldoFinalTotal));
+        lines.push("• Total Sicoob: " + formatBRLCurrency(kpi.totalSicoob));
+        lines.push("• *Disponibilidade Total: " + formatBRLCurrency(kpi.disponibilidadeTotal) + "*");
 
         return lines.join("\n");
       }
@@ -1913,11 +1964,11 @@
           "Total Saídas", "Saldo Final", "Sicoob", "Total Geral (Disponível)"
         ]);
 
-        UNIT_CONFIGS.forEach((cfg) => {
+        UNIT_CONFIGS.forEach(function (cfg) {
           const data = appState.units[cfg.id];
           const calc = calculateUnitTotals(cfg, data);
           const extraLabel = cfg.outflowExtras.length > 0
-            ? cfg.outflowExtras.map((e) => e.label).join(", ")
+            ? cfg.outflowExtras.map(function (e) { return e.label; }).join(", ")
             : "-";
 
           rows.push([
@@ -1930,8 +1981,10 @@
         });
 
         const kpi = calculateConsolidated();
-        const totalPgto = UNIT_CONFIGS.reduce((acc, cfg) => roundCents(acc + (appState.units[cfg.id].pgto || 0)), 0);
-        const totalExtras = UNIT_CONFIGS.reduce((acc, cfg) => {
+        const totalPgto = UNIT_CONFIGS.reduce(function (acc, cfg) {
+          return roundCents(acc + (appState.units[cfg.id].pgto || 0));
+        }, 0);
+        const totalExtras = UNIT_CONFIGS.reduce(function (acc, cfg) {
           const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
           return roundCents(acc + calc.extrasSum);
         }, 0);
@@ -1945,23 +1998,27 @@
         ]);
 
         const csvContent = "\uFEFF" + rows
-          .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";"))
+          .map(function (row) {
+            return row.map(function (cell) {
+              return '"' + String(cell).replace(/"/g, '""') + '"';
+            }).join(";");
+          })
           .join("\r\n");
 
-        downloadFile(csvContent, `fechamento-caixa-${appState.date}.csv`, "text/csv;charset=utf-8;");
+        downloadFile(csvContent, "fechamento-caixa-" + appState.date + ".csv", "text/csv;charset=utf-8;");
         showToast("Planilha CSV gerada com sucesso!", "success");
       }
 
       function exportJson() {
         const payload = JSON.stringify(appState, null, 2);
-        downloadFile(payload, `backup-fechamento-caixa-${appState.date}.json`, "application/json;charset=utf-8;");
+        downloadFile(payload, "backup-fechamento-caixa-" + appState.date + ".json", "application/json;charset=utf-8;");
         showToast("Backup (.json) exportado!", "success");
       }
 
       function handleImportJson(file) {
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = function (e) {
           try {
             const parsed = JSON.parse(e.target.result);
             applyLoadedState(parsed);
@@ -1984,21 +2041,22 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       }
 
-      function showToast(message, type = "info") {
+      function showToast(message, type) {
+        type = type || "info";
         const container = document.getElementById("toastContainer");
         const toast = document.createElement("div");
-        toast.className = `toast toast-${type}`;
+        toast.className = "toast toast-" + type;
         toast.textContent = message;
         container.appendChild(toast);
 
-        requestAnimationFrame(() => toast.classList.add("show"));
+        requestAnimationFrame(function () { toast.classList.add("show"); });
 
-        setTimeout(() => {
+        setTimeout(function () {
           toast.classList.remove("show");
-          setTimeout(() => {
+          setTimeout(function () {
             if (toast.parentNode) toast.parentNode.removeChild(toast);
           }, 250);
         }, 3200);
@@ -2011,34 +2069,34 @@
         renderUnitsGrid();
         syncInputsFromState();
 
-        document.getElementById("closingDate").addEventListener("change", (e) => {
+        document.getElementById("closingDate").addEventListener("change", function (e) {
           appState.date = e.target.value || getTodayISO();
           saveToStorage();
         });
 
-        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-          btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+        document.querySelectorAll("[data-close-modal]").forEach(function (btn) {
+          btn.addEventListener("click", function () { closeModal(btn.dataset.closeModal); });
         });
-        document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
-          backdrop.addEventListener("click", (e) => {
+        document.querySelectorAll(".modal-backdrop").forEach(function (backdrop) {
+          backdrop.addEventListener("click", function (e) {
             if (e.target === backdrop) backdrop.classList.remove("open");
           });
         });
 
         document.getElementById("btnNewDay").addEventListener("click", openNewDayModal);
         document.getElementById("confirmNewDayBtn").addEventListener("click", executeNewDay);
-        document.getElementById("btnCopySummary").addEventListener("click", () => {
+        document.getElementById("btnCopySummary").addEventListener("click", function () {
           copyTextSafe(buildSummaryText(), "Resumo copiado para a área de transferência!");
         });
         document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
         document.getElementById("btnExportJson").addEventListener("click", exportJson);
 
         const importInput = document.getElementById("importJsonInput");
-        document.getElementById("btnImportJson").addEventListener("click", () => {
+        document.getElementById("btnImportJson").addEventListener("click", function () {
           importInput.value = "";
           importInput.click();
         });
-        importInput.addEventListener("change", (e) => {
+        importInput.addEventListener("change", function (e) {
           if (e.target.files && e.target.files[0]) {
             handleImportJson(e.target.files[0]);
           }
@@ -2048,21 +2106,20 @@
         document.getElementById("cloudPillBtn").addEventListener("click", openCloudModal);
         document.getElementById("btnCloudSave").addEventListener("click", saveAndConnectCloud);
         document.getElementById("btnCloudDisconnect").addEventListener("click", disconnectCloud);
-        document.getElementById("btnCloudPullNow").addEventListener("click", () => pullFromCloud({ silent: false }));
-        document.getElementById("btnCloudPushNow").addEventListener("click", () => pushToCloud({ silent: false }));
+        document.getElementById("btnCloudPullNow").addEventListener("click", function () { pullFromCloud({ silent: false }); });
+        document.getElementById("btnCloudPushNow").addEventListener("click", function () { pushToCloud({ silent: false }); });
+        document.getElementById("btnCopyConfiguredHtml").addEventListener("click", generateConfiguredHtml);
 
         document.getElementById("btnOpenTransfer").addEventListener("click", openTransferModal);
-        document.getElementById("btnCopyTransferCode").addEventListener("click", () => {
-          const code = document.getElementById("transferCodeOut").value;
-          copyTextSafe(code, "Código copiado! Cole no WhatsApp para enviar ao outro aparelho.");
+        document.getElementById("btnCopyTransferCode").addEventListener("click", function () {
+          copyTextSafe(document.getElementById("transferCodeOut").value, "Código copiado! Cole no WhatsApp.");
         });
-        document.getElementById("btnCopyTransferLink").addEventListener("click", () => {
+        document.getElementById("btnCopyTransferLink").addEventListener("click", function () {
           const code = document.getElementById("transferCodeOut").value;
           const base = window.location.href.split("#")[0];
-          const link = `${base}#sync=${encodeURIComponent(code)}`;
-          copyTextSafe(link, "Link com os dados copiado!");
+          copyTextSafe(base + "#sync=" + encodeURIComponent(code), "Link com os dados copiado!");
         });
-        document.getElementById("btnApplyTransferCode").addEventListener("click", () => {
+        document.getElementById("btnApplyTransferCode").addEventListener("click", function () {
           const raw = document.getElementById("transferCodeIn").value;
           if (!raw.trim()) {
             showToast("Cole o código recebido antes de carregar.", "error");
@@ -2074,7 +2131,7 @@
             syncInputsFromState();
             saveToStorage();
             closeModal("transferModal");
-            showToast("Valores do outro aparelho carregados com sucesso!", "success");
+            showToast("Valores carregados com sucesso!", "success");
           } catch (err) {
             showToast("Código inválido. Verifique se copiou o texto completo.", "error");
           }
@@ -2088,7 +2145,7 @@
           updateCloudBadge("syncing", "Nuvem: Carregando...");
           pullFromCloud({ silent: true, onlyIfNewer: hasLocalSavedData });
           startCloudPolling();
-          document.addEventListener("visibilitychange", () => {
+          document.addEventListener("visibilitychange", function () {
             if (document.visibilityState === "visible" && cloudConfig.autoSync) {
               pullFromCloud({ silent: true, onlyIfNewer: true });
             }
