@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- OPCIONAL: SE QUISER, COLE SUA URL E SEU CÓDIGO DENTRO DAS ASPAS DE content="" ABAIXO -->
-  <meta name="cloud-url" content="" />
-  <meta name="cloud-codigo" content="" />
+  <meta name="cloud-url" content="https://meu-fechamento-caixa-default-rtdb.firebaseio.com">
+  <meta name="cloud-codigo" content="2026">
   <title>Fechamento de Caixa — Gestão Financeira</title>
   <style>
     :root {
@@ -843,7 +842,7 @@
             <span id="saveStatusText">Salvo localmente</span>
           </span>
           <button type="button" class="status-pill" id="cloudPillBtn" title="Configurar sincronização automática entre aparelhos">
-            <span class="dot dot-gray" id="cloudStatusDot"></span>
+            <span class="dot dot-green" id="cloudStatusDot"></span>
             <span id="cloudStatusText">Nuvem: Não configurada</span>
           </button>
         </div>
@@ -853,13 +852,11 @@
       <div class="topbar-controls">
         <div class="date-control">
           <label for="closingDate">Data:</label>
-          <input type="date" id="closingDate" />
+          <input type="date" id="closingDate">
         </div>
         <div class="date-control">
           <label for="savedDatesSelect">Histórico:</label>
-          <select id="savedDatesSelect" title="Acessar uma data já salva">
-            <option value="">Sem datas salvas</option>
-          </select>
+          <select id="savedDatesSelect" title="Acessar uma data já salva"><option value="">Sem datas salvas</option></select>
         </div>
       </div>
     </div>
@@ -872,37 +869,37 @@
       <div class="toolbar">
         <div class="toolbar-group">
           <button type="button" class="btn btn-warning-outline btn-full-mobile" id="btnNewDay">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
             Novo Dia
           </button>
           <button type="button" class="btn btn-primary" id="btnCopySummary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
             Copiar Resumo
           </button>
           <button type="button" class="btn btn-success" id="btnExportCsv">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M8 13h2"></path><path d="M8 17h2"></path><path d="M14 13h2"></path><path d="M14 17h2"></path></svg>
             Baixar CSV / Excel
           </button>
         </div>
 
         <div class="toolbar-group">
           <button type="button" class="btn btn-cloud" id="btnOpenCloud">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
             Sincronizar Nuvem
           </button>
           <button type="button" class="btn btn-outline" id="btnOpenTransfer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
             Transferir (Código)
           </button>
           <button type="button" class="btn btn-outline" id="btnExportJson">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
             Exportar .json
           </button>
           <button type="button" class="btn btn-outline" id="btnImportJson">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
             Importar .json
           </button>
-          <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;" />
+          <input type="file" id="importJsonInput" accept=".json,application/json" style="display: none;">
         </div>
       </div>
     </section>
@@ -911,7 +908,7 @@
     <section class="kpi-section" aria-label="Resumo Consolidado">
       <div class="section-header">
         <h2 class="section-title">Painel Consolidado do Dia</h2>
-        <span class="date-badge-info" id="activeDateLabel">Fechamento de hoje</span>
+        <span class="date-badge-info" id="activeDateLabel">Fechamento de Hoje (01/12/2026)</span>
       </div>
 
       <div class="kpi-grid">
@@ -966,7 +963,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="modalTitleNewDay">Iniciar Novo Dia</h3>
-        <button type="button" class="modal-close" data-close-modal="newDayModal" aria-label="Fechar">&times;</button>
+        <button type="button" class="modal-close" data-close-modal="newDayModal" aria-label="Fechar">×</button>
       </div>
       <div class="modal-body">
         <p>O dia atual (<strong><span id="newDayFromLabel"></span></strong>) continuará salvo no histórico! Para a nova data:</p>
@@ -977,11 +974,11 @@
 
         <div class="modal-field">
           <label for="nextDayDateInput">Data do novo fechamento:</label>
-          <input type="date" id="nextDayDateInput" />
+          <input type="date" id="nextDayDateInput">
         </div>
 
         <label class="modal-option">
-          <input type="checkbox" id="resetSicoobCheck" />
+          <input type="checkbox" id="resetSicoobCheck">
           <span>Zerar também os campos do <strong>Sicoob</strong> no novo dia</span>
         </label>
       </div>
@@ -997,26 +994,26 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="modalTitleCloud">Sincronização Automática em Nuvem</h3>
-        <button type="button" class="modal-close" data-close-modal="cloudModal" aria-label="Fechar">&times;</button>
+        <button type="button" class="modal-close" data-close-modal="cloudModal" aria-label="Fechar">×</button>
       </div>
       <div class="modal-body">
         <div class="info-box">
-          <strong>Para aparecer em qualquer PC/celular sem configurar de novo:</strong><br />
+          <strong>Para aparecer em qualquer PC/celular sem configurar de novo:</strong><br>
           Preencha os 2 campos abaixo, clique em <strong>Salvar e Conectar</strong> e depois clique em <strong>📋 Copiar HTML já Configurado</strong> para atualizar o <code>index.html</code> no seu GitHub!
         </div>
 
         <div class="modal-field">
           <label for="cloudUrlInput">URL do Firebase Realtime Database:</label>
-          <input type="url" id="cloudUrlInput" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" />
+          <input type="url" id="cloudUrlInput" placeholder="https://seu-projeto-default-rtdb.firebaseio.com">
         </div>
 
         <div class="modal-field">
           <label for="cloudKeyInput">Código da Empresa / Pasta Secreta:</label>
-          <input type="text" id="cloudKeyInput" placeholder="Ex: minha-empresa-2026" />
+          <input type="text" id="cloudKeyInput" placeholder="Ex: minha-empresa-2026">
         </div>
 
         <label class="modal-option">
-          <input type="checkbox" id="cloudAutoSyncCheck" checked />
+          <input type="checkbox" id="cloudAutoSyncCheck" checked="">
           <span><strong>Sincronização automática</strong> (envia ao digitar e atualiza sozinho)</span>
         </label>
 
@@ -1042,21 +1039,21 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3 class="modal-title" id="modalTitleTransfer">Transferir para Outro Aparelho</h3>
-        <button type="button" class="modal-close" data-close-modal="transferModal" aria-label="Fechar">&times;</button>
+        <button type="button" class="modal-close" data-close-modal="transferModal" aria-label="Fechar">×</button>
       </div>
       <div class="modal-body">
         <p>Transfere os dados da data selecionada (<strong><span id="transferDateLabel"></span></strong>) via WhatsApp.</p>
 
         <div class="modal-field">
           <label for="transferCodeOut">1. Código da data atual (Enviar):</label>
-          <textarea id="transferCodeOut" rows="3" readonly></textarea>
+          <textarea id="transferCodeOut" rows="3" readonly=""></textarea>
           <div class="cloud-actions-row">
             <button type="button" class="btn btn-primary" id="btnCopyTransferCode">Copiar Código</button>
             <button type="button" class="btn btn-outline" id="btnCopyTransferLink">Copiar Link Direto</button>
           </div>
         </div>
 
-        <hr class="divider-dashed" />
+        <hr class="divider-dashed">
 
         <div class="modal-field">
           <label for="transferCodeIn">2. Receber de outro aparelho (Colar):</label>
@@ -2422,5 +2419,6 @@
       document.addEventListener("DOMContentLoaded", init);
     })();
   </script>
-</body>
-</html>
+
+
+</body></html>
