@@ -257,6 +257,18 @@
       background-color: #fef3c7;
     }
 
+    .btn-danger-sm {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+      padding: 6px 10px;
+      min-height: 32px;
+      font-size: 0.78rem;
+    }
+    .btn-danger-sm:hover {
+      background-color: #fee2e2;
+    }
+
     /* Consolidated KPI Dashboard */
     .kpi-section {
       margin-top: 20px;
@@ -630,6 +642,69 @@
       color: #ffffff;
     }
 
+    /* Saved Days History Section */
+    .history-section {
+      margin-top: 28px;
+    }
+
+    .history-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .history-table-wrap {
+      overflow-x: auto;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    .history-table th,
+    .history-table td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    .history-table th {
+      background: var(--bg-subtle);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+    }
+
+    .history-table td.num,
+    .history-table th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .history-empty {
+      padding: 24px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
     /* Info Footer */
     .app-footer {
       margin-top: 28px;
@@ -870,7 +945,7 @@
 
     @media print {
       body { background: #ffffff; padding: 0; }
-      .toolbar-section, .toast-container, .modal-backdrop { display: none !important; }
+      .toolbar-section, .history-section, .toast-container, .modal-backdrop { display: none !important; }
       .topbar { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .units-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
       .unit-card { break-inside: avoid; box-shadow: none; }
@@ -910,7 +985,7 @@
     <section class="toolbar-section" aria-label="Ações rápidas">
       <div class="toolbar">
         <div class="toolbar-group">
-          <button type="button" class="btn btn-warning-outline btn-full-mobile" id="btnNewDay" title="Transfere o Saldo Final para o Saldo Inicial do próximo dia e zera as saídas">
+          <button type="button" class="btn btn-warning-outline btn-full-mobile" id="btnNewDay" title="Salva o dia atual no histórico, transfere o Saldo Final para o Saldo Inicial do próximo dia e zera as saídas">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             Novo Dia
           </button>
@@ -987,10 +1062,21 @@
       </div>
     </section>
 
+    <!-- Saved Days History -->
+    <section class="history-section" aria-label="Dias Salvos">
+      <div class="section-header">
+        <h2 class="section-title">Histórico de Dias Salvos</h2>
+        <span style="font-size: 0.78rem; color: var(--text-muted);" id="historyCountLabel">0 dias arquivados</span>
+      </div>
+      <div class="history-card" id="historyContainer">
+        <!-- Renderizado dinamicamente via JavaScript -->
+      </div>
+    </section>
+
   </main>
 
   <footer class="app-footer">
-    Os lançamentos são salvos automaticamente no navegador deste aparelho (<code>localStorage</code>). Utilize <strong>Exportar Backup (.json)</strong> para transferir ou guardar cópias de segurança.
+    Os lançamentos e o histórico de dias anteriores são salvos automaticamente no navegador deste aparelho (<code>localStorage</code>). Utilize <strong>Exportar Backup (.json)</strong> para guardar cópias de segurança.
   </footer>
 
   <!-- Modal Novo Dia -->
@@ -1001,8 +1087,9 @@
         <button type="button" class="modal-close" id="closeModalBtn" aria-label="Fechar">&times;</button>
       </div>
       <div class="modal-body">
-        <p>Esta ação prepara os caixas para o próximo fechamento:</p>
+        <p>Esta ação salva o fechamento atual no histórico e prepara os caixas para o próximo dia:</p>
         <ul class="modal-list">
+          <li>As informações do dia atual ficam <strong>salvas no histórico</strong> para consulta posterior.</li>
           <li>O <strong>Saldo Final</strong> atual de cada unidade será transferido para o <strong>Saldo Inicial</strong>.</li>
           <li>Os campos de saída (<strong>PGTO, Prestirol, Prest Service, Prest Engenho</strong>) serão zerados.</li>
         </ul>
@@ -1032,6 +1119,7 @@
       "use strict";
 
       const STORAGE_KEY = "fechamento_caixa_standalone_v1";
+      const HISTORY_KEY = "fechamento_caixa_historico_v1";
 
       // Definição das 6 unidades e suas regras exatas
       const UNIT_CONFIGS = [
@@ -1085,8 +1173,9 @@
         }
       ];
 
-      // Estado da aplicação
+      // Estado da aplicação e histórico de dias
       let appState = createEmptyState();
+      let dayHistory = [];
 
       function getTodayISO() {
         const now = new Date();
@@ -1113,7 +1202,7 @@
         return `${d}/${m}/${y}`;
       }
 
-      function createEmptyState() {
+      function createEmptyState(dateStr) {
         const units = {};
         UNIT_CONFIGS.forEach((cfg) => {
           units[cfg.id] = {
@@ -1128,10 +1217,33 @@
           }
         });
         return {
-          date: getTodayISO(),
+          date: dateStr || getTodayISO(),
           units,
           updatedAt: null
         };
+      }
+
+      function cloneState(stateObj) {
+        return JSON.parse(JSON.stringify(stateObj));
+      }
+
+      function normalizeState(raw) {
+        const base = createEmptyState(raw && raw.date ? raw.date : getTodayISO());
+        if (raw && raw.units && typeof raw.units === "object") {
+          UNIT_CONFIGS.forEach((cfg) => {
+            const src = raw.units[cfg.id] || {};
+            base.units[cfg.id].saldoInicial = parseBRL(src.saldoInicial);
+            base.units[cfg.id].pgto = parseBRL(src.pgto);
+            cfg.outflowExtras.forEach((extra) => {
+              base.units[cfg.id][extra.key] = parseBRL(src[extra.key]);
+            });
+            if (cfg.hasSicoob) {
+              base.units[cfg.id].sicoob = parseBRL(src.sicoob);
+            }
+          });
+        }
+        base.updatedAt = raw && raw.updatedAt ? raw.updatedAt : null;
+        return base;
       }
 
       // Utilitários numéricos e formatação BRL
@@ -1150,7 +1262,6 @@
         if (!str) return 0;
 
         const isNegative = str.startsWith("-");
-        // Mantém apenas dígitos, vírgula e ponto
         str = str.replace(/[^\d.,]/g, "");
         if (!str) return 0;
 
@@ -1159,19 +1270,15 @@
 
         if (lastComma !== -1 && lastDot !== -1) {
           if (lastComma > lastDot) {
-            // Formato BR: 1.234,56
             str = str.replace(/\./g, "").replace(",", ".");
           } else {
-            // Formato EN: 1,234.56
             str = str.replace(/,/g, "");
           }
         } else if (lastComma !== -1) {
-          // Apenas vírgula: 1234,56
           const parts = str.split(",");
           const dec = parts.pop();
           str = parts.join("") + "." + dec;
         } else if (lastDot !== -1) {
-          // Apenas ponto: trata último ponto como decimal (ex: teclado numérico)
           const parts = str.split(".");
           const dec = parts.pop();
           str = parts.join("") + "." + dec;
@@ -1200,30 +1307,21 @@
         });
       }
 
-      function formatInputEditable(num) {
-        const clean = roundCents(num);
-        if (clean === 0) return "";
-        return clean.toFixed(2).replace(".", ",");
-      }
-
-      function formatCsvNumber(num) {
-        return roundCents(num).toFixed(2).replace(".", ",");
-      }
-
-      // Cálculos de negócio
-      function calculateUnitTotals(cfg, unitData) {
-        const saldoInicial = roundCents(unitData.saldoInicial || 0);
-        const pgto = roundCents(unitData.pgto || 0);
+      // Cálculo por unidade a partir de um estado
+      function computeUnitMetricsFromState(stateObj, cfg) {
+        const u = (stateObj.units && stateObj.units[cfg.id]) || {};
+        const saldoInicial = parseBRL(u.saldoInicial);
+        const pgto = parseBRL(u.pgto);
 
         let extrasSum = 0;
         cfg.outflowExtras.forEach((extra) => {
-          extrasSum = roundCents(extrasSum + roundCents(unitData[extra.key] || 0));
+          extrasSum = roundCents(extrasSum + parseBRL(u[extra.key]));
         });
 
         const totalSaidas = roundCents(pgto + extrasSum);
         const saldoFinal = roundCents(saldoInicial - totalSaidas);
-        const sicoob = cfg.hasSicoob ? roundCents(unitData.sicoob || 0) : 0;
-        const totalGeral = cfg.hasSicoob ? roundCents(saldoFinal + sicoob) : saldoFinal;
+        const sicoob = cfg.hasSicoob ? parseBRL(u.sicoob) : 0;
+        const totalGeral = roundCents(saldoFinal + sicoob);
 
         return {
           saldoInicial,
@@ -1236,7 +1334,7 @@
         };
       }
 
-      function calculateConsolidated() {
+      function computeConsolidatedFromState(stateObj) {
         let saldoInicialTotal = 0;
         let totalSaidas = 0;
         let saldoFinalTotal = 0;
@@ -1244,12 +1342,12 @@
         let disponibilidadeTotal = 0;
 
         UNIT_CONFIGS.forEach((cfg) => {
-          const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
-          saldoInicialTotal = roundCents(saldoInicialTotal + calc.saldoInicial);
-          totalSaidas = roundCents(totalSaidas + calc.totalSaidas);
-          saldoFinalTotal = roundCents(saldoFinalTotal + calc.saldoFinal);
-          totalSicoob = roundCents(totalSicoob + calc.sicoob);
-          disponibilidadeTotal = roundCents(disponibilidadeTotal + calc.totalGeral);
+          const m = computeUnitMetricsFromState(stateObj, cfg);
+          saldoInicialTotal = roundCents(saldoInicialTotal + m.saldoInicial);
+          totalSaidas = roundCents(totalSaidas + m.totalSaidas);
+          saldoFinalTotal = roundCents(saldoFinalTotal + m.saldoFinal);
+          totalSicoob = roundCents(totalSicoob + m.sicoob);
+          disponibilidadeTotal = roundCents(disponibilidadeTotal + m.totalGeral);
         });
 
         return {
@@ -1261,67 +1359,88 @@
         };
       }
 
+      function computeUnitMetrics(cfg) {
+        return computeUnitMetricsFromState(appState, cfg);
+      }
+
+      function computeConsolidated() {
+        return computeConsolidatedFromState(appState);
+      }
+
       // Persistência no localStorage
-      function saveToStorage() {
-        appState.updatedAt = new Date().toISOString();
+      function saveStateToStorage(markUpdated = true) {
         try {
+          if (markUpdated) {
+            appState.updatedAt = new Date().toISOString();
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          updateSaveBadge(true);
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(dayHistory));
+          updateSaveBadge();
         } catch (err) {
-          updateSaveBadge(false);
+          console.error("Erro ao salvar no localStorage:", err);
+          showToast("Aviso: não foi possível salvar no navegador.", "error");
         }
       }
 
-      function loadFromStorage() {
+      function loadStateFromStorage() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          applyLoadedState(parsed);
+          if (raw) {
+            appState = normalizeState(JSON.parse(raw));
+          } else {
+            appState = createEmptyState(getTodayISO());
+          }
         } catch (err) {
-          // Mantém estado vazio se storage indisponível ou inválido
+          console.error("Erro ao ler estado do localStorage:", err);
+          appState = createEmptyState(getTodayISO());
         }
-      }
 
-      function applyLoadedState(parsed) {
-        if (!parsed || typeof parsed !== "object" || !parsed.units) {
-          throw new Error("Formato de dados inválido.");
-        }
-        const fresh = createEmptyState();
-        if (typeof parsed.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)) {
-          fresh.date = parsed.date;
-        }
-        UNIT_CONFIGS.forEach((cfg) => {
-          const src = parsed.units[cfg.id];
-          if (src && typeof src === "object") {
-            fresh.units[cfg.id].saldoInicial = parseBRL(src.saldoInicial);
-            fresh.units[cfg.id].pgto = parseBRL(src.pgto);
-            cfg.outflowExtras.forEach((extra) => {
-              fresh.units[cfg.id][extra.key] = parseBRL(src[extra.key]);
-            });
-            if (cfg.hasSicoob) {
-              fresh.units[cfg.id].sicoob = parseBRL(src.sicoob);
+        try {
+          const rawHistory = localStorage.getItem(HISTORY_KEY);
+          if (rawHistory) {
+            const parsedHist = JSON.parse(rawHistory);
+            if (Array.isArray(parsedHist)) {
+              dayHistory = parsedHist.map((entry) => ({
+                id: entry.id || `${entry.date || "dia"}_${Date.now()}`,
+                savedAt: entry.savedAt || new Date().toISOString(),
+                data: normalizeState(entry.data || entry)
+              }));
             }
           }
-        });
-        fresh.updatedAt = parsed.updatedAt || new Date().toISOString();
-        appState = fresh;
-      }
-
-      function updateSaveBadge(ok) {
-        const textEl = document.getElementById("saveStatusText");
-        if (!ok) {
-          textEl.textContent = "Armazenamento local bloqueado";
-          return;
+        } catch (err) {
+          console.error("Erro ao ler histórico do localStorage:", err);
+          dayHistory = [];
         }
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        const ss = String(now.getSeconds()).padStart(2, "0");
-        textEl.textContent = `Salvo automaticamente • ${hh}:${mm}:${ss}`;
       }
 
-      // Renderização inicial dos 6 cards
+      function archiveCurrentDayToHistory() {
+        const snapshot = cloneState(appState);
+        snapshot.archivedAt = new Date().toISOString();
+        const entry = {
+          id: `${snapshot.date}_${Date.now()}`,
+          savedAt: snapshot.archivedAt,
+          data: snapshot
+        };
+        dayHistory.unshift(entry);
+        // Mantém os últimos 90 dias salvos para evitar excesso de armazenamento
+        if (dayHistory.length > 90) {
+          dayHistory = dayHistory.slice(0, 90);
+        }
+      }
+
+      function updateSaveBadge() {
+        const badgeText = document.getElementById("saveStatusText");
+        if (!badgeText) return;
+        if (appState.updatedAt) {
+          const dt = new Date(appState.updatedAt);
+          const timeStr = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          badgeText.textContent = `Salvo às ${timeStr}`;
+        } else {
+          badgeText.textContent = "Salvo neste dispositivo";
+        }
+      }
+
+      // Renderização da interface
       function renderUnitsGrid() {
         const grid = document.getElementById("unitsGrid");
         grid.innerHTML = "";
@@ -1331,50 +1450,121 @@
           card.className = "unit-card";
           card.dataset.unitId = cfg.id;
 
-          let fieldsHTML = "";
-
-          // Saldo Inicial
-          fieldsHTML += createInputFieldHTML(cfg.id, "saldoInicial", "Saldo Inicial", "Entrada", "badge-in", "");
-
-          // PGTO
-          fieldsHTML += createInputFieldHTML(cfg.id, "pgto", "PGTO", "Saída", "badge-out", "is-outflow", "outflow-text");
-
-          // Campos extras específicos de saída (Prestirol / Prest Service / Prest Engenho)
-          cfg.outflowExtras.forEach((extra) => {
-            fieldsHTML += createInputFieldHTML(cfg.id, extra.key, extra.label, "Saída", "badge-out", "is-outflow", "outflow-text");
-          });
-
-          // Sicoob (quando existir na unidade)
-          if (cfg.hasSicoob) {
-            fieldsHTML += `<hr class="divider-dashed" />`;
-            fieldsHTML += createInputFieldHTML(cfg.id, "sicoob", "Sicoob", "Banco", "badge-bank", "is-bank", "bank-text");
-          }
-
-          const totalGeralRowHTML = cfg.hasSicoob
-            ? `
-              <div class="result-row total-geral-row">
-                <div class="result-label-group">
-                  <span class="result-label">Total Geral (Final)</span>
-                  <span class="result-formula">Saldo Final + Sicoob</span>
+          const extrasHtml = cfg.outflowExtras
+            .map(
+              (extra) => `
+              <div class="field-row">
+                <div class="field-label-row">
+                  <label class="field-label" for="${cfg.id}_${extra.key}">
+                    ${extra.label}
+                    <span class="field-badge badge-out">Saída</span>
+                  </label>
                 </div>
-                <strong class="result-value tabular-nums" id="res_total_${cfg.id}">R$ 0,00</strong>
+                <div class="currency-input-wrap is-outflow">
+                  <span class="currency-prefix">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class="currency-input outflow-text"
+                    id="${cfg.id}_${extra.key}"
+                    data-unit="${cfg.id}"
+                    data-field="${extra.key}"
+                    placeholder="0,00"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+            `
+            )
+            .join("");
+
+          const sicoobHtml = cfg.hasSicoob
+            ? `
+              <hr class="divider-dashed" />
+              <div class="field-row">
+                <div class="field-label-row">
+                  <label class="field-label" for="${cfg.id}_sicoob">
+                    Sicoob
+                    <span class="field-badge badge-bank">Banco</span>
+                  </label>
+                </div>
+                <div class="currency-input-wrap is-bank">
+                  <span class="currency-prefix">R$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    class="currency-input bank-text"
+                    id="${cfg.id}_sicoob"
+                    data-unit="${cfg.id}"
+                    data-field="sicoob"
+                    placeholder="0,00"
+                    autocomplete="off"
+                  />
+                </div>
               </div>
             `
             : "";
 
           card.innerHTML = `
-            <div class="unit-header">
-              <div class="unit-name-wrap">
-                <span class="unit-index">${cfg.number}</span>
-                <h3 class="unit-title">${cfg.name}</h3>
+            <div>
+              <div class="unit-header">
+                <div class="unit-name-wrap">
+                  <span class="unit-index">${cfg.number}</span>
+                  <h3 class="unit-title">${cfg.name}</h3>
+                </div>
+                <span class="unit-tag ${cfg.hasSicoob ? "has-bank" : ""}">
+                  ${cfg.hasSicoob ? "Caixa + Sicoob" : "Apenas Caixa"}
+                </span>
               </div>
-              <span class="unit-tag ${cfg.hasSicoob ? "has-bank" : ""}">
-                ${cfg.hasSicoob ? "Caixa + Sicoob" : "Caixa Direto"}
-              </span>
-            </div>
 
-            <div class="unit-body">
-              ${fieldsHTML}
+              <div class="unit-body">
+                <div class="field-row">
+                  <div class="field-label-row">
+                    <label class="field-label" for="${cfg.id}_saldoInicial">
+                      Saldo Inicial
+                      <span class="field-badge badge-in">Entrada</span>
+                    </label>
+                  </div>
+                  <div class="currency-input-wrap">
+                    <span class="currency-prefix">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="currency-input"
+                      id="${cfg.id}_saldoInicial"
+                      data-unit="${cfg.id}"
+                      data-field="saldoInicial"
+                      placeholder="0,00"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field-label-row">
+                    <label class="field-label" for="${cfg.id}_pgto">
+                      PGTO
+                      <span class="field-badge badge-out">Saída</span>
+                    </label>
+                  </div>
+                  <div class="currency-input-wrap is-outflow">
+                    <span class="currency-prefix">R$</span>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="currency-input outflow-text"
+                      id="${cfg.id}_pgto"
+                      data-unit="${cfg.id}"
+                      data-field="pgto"
+                      placeholder="0,00"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                ${extrasHtml}
+                ${sicoobHtml}
+              </div>
             </div>
 
             <div class="unit-results">
@@ -1383,348 +1573,447 @@
                   <span class="result-label">Saldo Final</span>
                   <span class="result-formula">${cfg.formulaHint}</span>
                 </div>
-                <strong class="result-value tabular-nums" id="res_final_${cfg.id}">R$ 0,00</strong>
+                <span class="result-value tabular-nums" id="${cfg.id}_saldoFinal">R$ 0,00</span>
               </div>
-              ${totalGeralRowHTML}
+
+              <div class="result-row total-geral-row">
+                <div class="result-label-group">
+                  <span class="result-label">Total Geral</span>
+                  <span class="result-formula">${cfg.hasSicoob ? "Saldo Final + Sicoob" : "Igual ao Saldo Final"}</span>
+                </div>
+                <span class="result-value tabular-nums" id="${cfg.id}_totalGeral">R$ 0,00</span>
+              </div>
             </div>
           `;
 
           grid.appendChild(card);
         });
 
-        bindInputEvents();
+        bindCurrencyInputs();
+        populateInputsFromState();
+        recalculateAll();
       }
 
-      function createInputFieldHTML(unitId, fieldKey, label, badgeText, badgeClass, wrapClass = "", inputExtraClass = "") {
-        const inputId = `inp_${unitId}_${fieldKey}`;
-        return `
-          <div class="field-row">
-            <div class="field-label-row">
-              <label class="field-label" for="${inputId}">${label}</label>
-              <span class="field-badge ${badgeClass}">${badgeText}</span>
-            </div>
-            <div class="currency-input-wrap ${wrapClass}">
-              <span class="currency-prefix">R$</span>
-              <input
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                id="${inputId}"
-                class="currency-input ${inputExtraClass}"
-                data-unit="${unitId}"
-                data-field="${fieldKey}"
-                placeholder="0,00"
-              />
-            </div>
-          </div>
-        `;
-      }
+      function populateInputsFromState() {
+        const dateInput = document.getElementById("closingDate");
+        dateInput.value = appState.date || getTodayISO();
 
-      // Vincula eventos de digitação sem travar o cursor
-      function bindInputEvents() {
-        const inputs = document.querySelectorAll(".currency-input");
+        UNIT_CONFIGS.forEach((cfg) => {
+          const u = appState.units[cfg.id] || {};
+          const fields = ["saldoInicial", "pgto", ...cfg.outflowExtras.map((e) => e.key)];
+          if (cfg.hasSicoob) fields.push("sicoob");
 
-        inputs.forEach((input) => {
-          input.addEventListener("focus", (e) => {
-            const { unit, field } = e.target.dataset;
-            const currentVal = appState.units[unit][field] || 0;
-            e.target.value = formatInputEditable(currentVal);
-            // Seleciona o texto para facilitar substituição rápida
-            setTimeout(() => {
-              if (document.activeElement === e.target) {
-                e.target.select();
-              }
-            }, 0);
+          fields.forEach((field) => {
+            const input = document.getElementById(`${cfg.id}_${field}`);
+            if (input) {
+              input.value = formatInputDisplay(u[field] || 0);
+            }
           });
+        });
+      }
 
+      function bindCurrencyInputs() {
+        const inputs = document.querySelectorAll(".currency-input");
+        inputs.forEach((input) => {
           input.addEventListener("input", (e) => {
-            const { unit, field } = e.target.dataset;
+            const unitId = e.target.dataset.unit;
+            const field = e.target.dataset.field;
+            if (!unitId || !field) return;
+
             const numericVal = parseBRL(e.target.value);
-            appState.units[unit][field] = numericVal;
-            updateCalculationsUI();
-            saveToStorage();
+            appState.units[unitId][field] = numericVal;
+            recalculateAll();
+            saveStateToStorage(true);
           });
 
           input.addEventListener("blur", (e) => {
-            const { unit, field } = e.target.dataset;
-            const numericVal = appState.units[unit][field] || 0;
+            const unitId = e.target.dataset.unit;
+            const field = e.target.dataset.field;
+            if (!unitId || !field) return;
+
+            const numericVal = parseBRL(e.target.value);
+            appState.units[unitId][field] = numericVal;
             e.target.value = formatInputDisplay(numericVal);
+            recalculateAll();
+            saveStateToStorage(true);
           });
 
-          // Atalho Enter avança para o próximo campo como Tab
-          input.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              const allInputs = Array.from(document.querySelectorAll(".currency-input"));
-              const idx = allInputs.indexOf(e.target);
-              if (idx >= 0 && idx < allInputs.length - 1) {
-                allInputs[idx + 1].focus();
-              } else {
-                e.target.blur();
-              }
+          input.addEventListener("focus", (e) => {
+            if (e.target.value === "0,00") {
+              e.target.value = "";
             }
           });
         });
       }
 
-      // Atualiza todos os inputs a partir do appState (ex: carregamento, Novo Dia, Import JSON)
-      function syncInputsFromState() {
-        document.getElementById("closingDate").value = appState.date;
-
-        const inputs = document.querySelectorAll(".currency-input");
-        inputs.forEach((input) => {
-          const { unit, field } = input.dataset;
-          const val = appState.units[unit][field] || 0;
-          input.value = document.activeElement === input
-            ? formatInputEditable(val)
-            : formatInputDisplay(val);
-        });
-
-        updateCalculationsUI();
+      function setResultBadgeStyle(el, value) {
+        if (!el) return;
+        el.textContent = formatBRLCurrency(value);
+        if (roundCents(value) < 0) {
+          el.classList.add("is-negative");
+        } else {
+          el.classList.remove("is-negative");
+        }
       }
 
-      // Atualiza resultados dos cards e KPIs do topo em tempo real
-      function updateCalculationsUI() {
+      function recalculateAll() {
         UNIT_CONFIGS.forEach((cfg) => {
-          const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
-
-          const finalEl = document.getElementById(`res_final_${cfg.id}`);
-          if (finalEl) {
-            finalEl.textContent = formatBRLCurrency(calc.saldoFinal);
-            finalEl.classList.toggle("is-negative", calc.saldoFinal < 0);
-          }
-
-          if (cfg.hasSicoob) {
-            const totalEl = document.getElementById(`res_total_${cfg.id}`);
-            if (totalEl) {
-              totalEl.textContent = formatBRLCurrency(calc.totalGeral);
-              totalEl.classList.toggle("is-negative", calc.totalGeral < 0);
-            }
-          }
+          const m = computeUnitMetrics(cfg);
+          const finalEl = document.getElementById(`${cfg.id}_saldoFinal`);
+          const totalEl = document.getElementById(`${cfg.id}_totalGeral`);
+          setResultBadgeStyle(finalEl, m.saldoFinal);
+          setResultBadgeStyle(totalEl, m.totalGeral);
         });
 
-        const kpi = calculateConsolidated();
-        document.getElementById("kpiSaldoInicial").textContent = formatBRLCurrency(kpi.saldoInicialTotal);
-        document.getElementById("kpiTotalSaidas").textContent = formatBRLCurrency(kpi.totalSaidas);
-        document.getElementById("kpiSaldoFinal").textContent = formatBRLCurrency(kpi.saldoFinalTotal);
-        document.getElementById("kpiTotalSicoob").textContent = formatBRLCurrency(kpi.totalSicoob);
-        document.getElementById("kpiDisponibilidade").textContent = formatBRLCurrency(kpi.disponibilidadeTotal);
+        const cons = computeConsolidated();
+        document.getElementById("kpiSaldoInicial").textContent = formatBRLCurrency(cons.saldoInicialTotal);
+        document.getElementById("kpiTotalSaidas").textContent = formatBRLCurrency(cons.totalSaidas);
+        document.getElementById("kpiSaldoFinal").textContent = formatBRLCurrency(cons.saldoFinalTotal);
+        document.getElementById("kpiTotalSicoob").textContent = formatBRLCurrency(cons.totalSicoob);
+        document.getElementById("kpiDisponibilidade").textContent = formatBRLCurrency(cons.disponibilidadeTotal);
       }
 
-      // Funcionalidade: Novo Dia
+      function renderHistory() {
+        const container = document.getElementById("historyContainer");
+        const countLabel = document.getElementById("historyCountLabel");
+        if (!container || !countLabel) return;
+
+        countLabel.textContent = `${dayHistory.length} ${dayHistory.length === 1 ? "dia salvo" : "dias salvos"}`;
+
+        if (!dayHistory.length) {
+          container.innerHTML = `
+            <div class="history-empty">
+              Nenhum dia anterior arquivado ainda. Ao clicar em <strong>Novo Dia</strong>, o fechamento atual ficará salvo aqui para consulta.
+            </div>
+          `;
+          return;
+        }
+
+        const rowsHtml = dayHistory
+          .map((entry) => {
+            const cons = computeConsolidatedFromState(entry.data);
+            return `
+              <tr>
+                <td><strong>${formatDateBR(entry.data.date)}</strong></td>
+                <td class="num">${formatBRLCurrency(cons.saldoInicialTotal)}</td>
+                <td class="num" style="color: var(--outflow-text); font-weight: 600;">${formatBRLCurrency(cons.totalSaidas)}</td>
+                <td class="num" style="color: var(--positive-text); font-weight: 700;">${formatBRLCurrency(cons.saldoFinalTotal)}</td>
+                <td class="num" style="color: var(--bank-text); font-weight: 600;">${formatBRLCurrency(cons.totalSicoob)}</td>
+                <td class="num"><strong>${formatBRLCurrency(cons.disponibilidadeTotal)}</strong></td>
+                <td>
+                  <div class="history-actions">
+                    <button type="button" class="btn btn-outline" style="padding: 6px 10px; min-height: 32px; font-size: 0.78rem;" data-load-history="${entry.id}">
+                      Abrir / Carregar
+                    </button>
+                    <button type="button" class="btn btn-danger-sm" data-delete-history="${entry.id}">
+                      Excluir
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        container.innerHTML = `
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th class="num">Saldo Inicial</th>
+                  <th class="num">Total Saídas</th>
+                  <th class="num">Saldo Final</th>
+                  <th class="num">Total Sicoob</th>
+                  <th class="num">Disponibilidade</th>
+                  <th style="text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        container.querySelectorAll("[data-load-history]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.loadHistory;
+            const found = dayHistory.find((item) => item.id === id);
+            if (!found) return;
+            appState = normalizeState(found.data);
+            populateInputsFromState();
+            recalculateAll();
+            saveStateToStorage(true);
+            showToast(`Fechamento de ${formatDateBR(appState.date)} carregado na tela.`, "success");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+
+        container.querySelectorAll("[data-delete-history]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.deleteHistory;
+            dayHistory = dayHistory.filter((item) => item.id !== id);
+            saveStateToStorage(false);
+            renderHistory();
+            showToast("Registro removido do histórico.", "success");
+          });
+        });
+      }
+
+      // Fluxo do Modal Novo Dia (Salva o dia atual no histórico + transfere Saldo Final -> Saldo Inicial)
       function openNewDayModal() {
+        const modal = document.getElementById("newDayModal");
         const nextDateInput = document.getElementById("nextDayDateInput");
-        const today = getTodayISO();
-        // Sugere amanhã se a data atual já for hoje ou futura; caso contrário sugere hoje
-        nextDateInput.value = appState.date >= today ? addDaysISO(appState.date, 1) : today;
-        document.getElementById("resetSicoobCheck").checked = false;
-        document.getElementById("newDayModal").classList.add("open");
+        const resetSicoobCheck = document.getElementById("resetSicoobCheck");
+
+        nextDateInput.value = addDaysISO(appState.date || getTodayISO(), 1);
+        resetSicoobCheck.checked = false;
+        modal.classList.add("open");
       }
 
       function closeNewDayModal() {
-        document.getElementById("newDayModal").classList.remove("open");
+        const modal = document.getElementById("newDayModal");
+        modal.classList.remove("open");
       }
 
       function executeNewDay() {
-        const nextDate = document.getElementById("nextDayDateInput").value || getTodayISO();
-        const resetSicoob = document.getElementById("resetSicoobCheck").checked;
+        const nextDateInput = document.getElementById("nextDayDateInput");
+        const resetSicoobCheck = document.getElementById("resetSicoobCheck").checked;
+        const chosenDate = nextDateInput.value || addDaysISO(appState.date || getTodayISO(), 1);
 
+        // 1. Arquiva o dia atual completo no histórico antes de alterar os valores
+        archiveCurrentDayToHistory();
+
+        // 2. Transfere Saldo Final -> Saldo Inicial e zera as saídas
+        const nextUnits = {};
         UNIT_CONFIGS.forEach((cfg) => {
-          const unitData = appState.units[cfg.id];
-          const calc = calculateUnitTotals(cfg, unitData);
+          const m = computeUnitMetrics(cfg);
+          const currentUnit = appState.units[cfg.id] || {};
 
-          // Saldo Final atual vira o Saldo Inicial do novo dia
-          unitData.saldoInicial = calc.saldoFinal;
-          // Zera saídas
-          unitData.pgto = 0;
+          nextUnits[cfg.id] = {
+            saldoInicial: m.saldoFinal,
+            pgto: 0
+          };
+
           cfg.outflowExtras.forEach((extra) => {
-            unitData[extra.key] = 0;
+            nextUnits[cfg.id][extra.key] = 0;
           });
 
-          if (cfg.hasSicoob && resetSicoob) {
-            unitData.sicoob = 0;
+          if (cfg.hasSicoob) {
+            nextUnits[cfg.id].sicoob = resetSicoobCheck ? 0 : parseBRL(currentUnit.sicoob);
           }
         });
 
-        appState.date = nextDate;
-        syncInputsFromState();
-        saveToStorage();
+        appState = {
+          date: chosenDate,
+          units: nextUnits,
+          updatedAt: new Date().toISOString()
+        };
+
+        populateInputsFromState();
+        recalculateAll();
+        renderHistory();
+        saveStateToStorage(true);
         closeNewDayModal();
-        showToast("Novo dia iniciado! Saldos finais transferidos.", "success");
+        showToast(`Dia anterior salvo no histórico e novo dia (${formatDateBR(chosenDate)}) iniciado!`, "success");
       }
 
-      // Funcionalidade: Copiar Resumo (WhatsApp / E-mail)
+      // Resumo formatado para área de transferência
       function buildSummaryText() {
-        const dateFormatted = formatDateBR(appState.date);
+        const cons = computeConsolidated();
         const lines = [];
-        lines.push(`📊 *FECHAMENTO DE CAIXA — ${dateFormatted}*`);
-        lines.push("");
+        lines.push(`*FECHAMENTO DE CAIXA — ${formatDateBR(appState.date)}*`);
+        lines.push("----------------------------------------");
 
-        UNIT_CONFIGS.forEach((cfg, idx) => {
-          const data = appState.units[cfg.id];
-          const calc = calculateUnitTotals(cfg, data);
-
-          lines.push(`*${idx + 1}. ${cfg.name}*`);
-          lines.push(`• Saldo Inicial: ${formatBRLCurrency(calc.saldoInicial)}`);
-          lines.push(`• PGTO: ${formatBRLCurrency(calc.pgto)}`);
+        UNIT_CONFIGS.forEach((cfg) => {
+          const m = computeUnitMetrics(cfg);
+          lines.push(`*${cfg.number} - ${cfg.name}*`);
+          lines.push(`  Saldo Inicial: ${formatBRLCurrency(m.saldoInicial)}`);
+          lines.push(`  PGTO: ${formatBRLCurrency(m.pgto)}`);
           cfg.outflowExtras.forEach((extra) => {
-            lines.push(`• ${extra.label}: ${formatBRLCurrency(data[extra.key] || 0)}`);
+            const val = parseBRL(appState.units[cfg.id][extra.key]);
+            lines.push(`  ${extra.label}: ${formatBRLCurrency(val)}`);
           });
-          lines.push(`• Saldo Final: *${formatBRLCurrency(calc.saldoFinal)}*`);
+          lines.push(`  Saldo Final: ${formatBRLCurrency(m.saldoFinal)}`);
           if (cfg.hasSicoob) {
-            lines.push(`• Sicoob: ${formatBRLCurrency(calc.sicoob)}`);
-            lines.push(`• Total Geral: *${formatBRLCurrency(calc.totalGeral)}*`);
+            lines.push(`  Sicoob: ${formatBRLCurrency(m.sicoob)}`);
           }
+          lines.push(`  *Total Geral: ${formatBRLCurrency(m.totalGeral)}*`);
           lines.push("");
         });
 
-        const kpi = calculateConsolidated();
-        lines.push("────────────────────");
-        lines.push("💼 *RESUMO CONSOLIDADO*");
-        lines.push(`• Saldo Inicial Total: ${formatBRLCurrency(kpi.saldoInicialTotal)}`);
-        lines.push(`• Total de Saídas: ${formatBRLCurrency(kpi.totalSaidas)}`);
-        lines.push(`• Saldo Final Total: ${formatBRLCurrency(kpi.saldoFinalTotal)}`);
-        lines.push(`• Total Sicoob: ${formatBRLCurrency(kpi.totalSicoob)}`);
-        lines.push(`• *Disponibilidade Total: ${formatBRLCurrency(kpi.disponibilidadeTotal)}*`);
+        lines.push("----------------------------------------");
+        lines.push("*RESUMO CONSOLIDADO*");
+        lines.push(`Saldo Inicial Total: ${formatBRLCurrency(cons.saldoInicialTotal)}`);
+        lines.push(`Total de Saídas: ${formatBRLCurrency(cons.totalSaidas)}`);
+        lines.push(`Saldo Final Total: ${formatBRLCurrency(cons.saldoFinalTotal)}`);
+        lines.push(`Total Sicoob: ${formatBRLCurrency(cons.totalSicoob)}`);
+        lines.push(`*Disponibilidade Total Consolidada: ${formatBRLCurrency(cons.disponibilidadeTotal)}*`);
 
         return lines.join("\n");
       }
 
-      async function copySummary() {
+      async function copySummaryToClipboard() {
         const text = buildSummaryText();
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(text);
-            showToast("Resumo copiado para a área de transferência!", "success");
-            return;
-          }
-          throw new Error("Clipboard API indisponível");
-        } catch (err) {
-          // Fallback confiável para arquivos abertos via file://
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          ta.style.position = "fixed";
-          ta.style.left = "-9999px";
-          document.body.appendChild(ta);
-          ta.select();
-          try {
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
             document.execCommand("copy");
-            showToast("Resumo copiado para a área de transferência!", "success");
-          } catch (copyErr) {
-            showToast("Não foi possível copiar automaticamente.", "error");
+            document.body.removeChild(ta);
           }
-          document.body.removeChild(ta);
+          showToast("Resumo copiado para a área de transferência!", "success");
+        } catch (err) {
+          console.error("Erro ao copiar:", err);
+          showToast("Não foi possível copiar automaticamente.", "error");
         }
       }
 
-      // Funcionalidade: Exportar CSV / Excel (UTF-8 BOM + ponto e vírgula)
-      function exportCsv() {
-        const dateFormatted = formatDateBR(appState.date);
-        const rows = [];
+      // Exportação CSV compatível com Excel (PT-BR usa ponto e vírgula)
+      function formatCsvNumber(num) {
+        return roundCents(num).toFixed(2).replace(".", ",");
+      }
 
-        rows.push([
+      function exportCsv() {
+        const headers = [
           "Data",
           "Unidade",
           "Saldo Inicial",
           "PGTO",
-          "Prestirol / Prest Service / Prest Engenho",
-          "Detalhe Outra Saída",
-          "Total Saídas",
+          "Prestirol",
+          "Prest Service",
+          "Prest Engenho",
+          "Total Saidas",
           "Saldo Final",
           "Sicoob",
-          "Total Geral (Disponível)"
-        ]);
+          "Total Geral"
+        ];
+
+        const rows = [headers.join(";")];
+        const dateFormatted = formatDateBR(appState.date);
 
         UNIT_CONFIGS.forEach((cfg) => {
-          const data = appState.units[cfg.id];
-          const calc = calculateUnitTotals(cfg, data);
-          const extraLabel = cfg.outflowExtras.length > 0
-            ? cfg.outflowExtras.map((e) => e.label).join(", ")
-            : "-";
+          const u = appState.units[cfg.id] || {};
+          const m = computeUnitMetrics(cfg);
+          const prestirol = cfg.id === "sao_joao" ? parseBRL(u.prestirol) : 0;
+          const prestService = cfg.id === "praca" ? parseBRL(u.prestService) : 0;
+          const prestEngenho = cfg.id === "engenho" ? parseBRL(u.prestEngenho) : 0;
 
-          rows.push([
-            dateFormatted,
-            cfg.name,
-            formatCsvNumber(calc.saldoInicial),
-            formatCsvNumber(calc.pgto),
-            formatCsvNumber(calc.extrasSum),
-            extraLabel,
-            formatCsvNumber(calc.totalSaidas),
-            formatCsvNumber(calc.saldoFinal),
-            formatCsvNumber(calc.sicoob),
-            formatCsvNumber(calc.totalGeral)
-          ]);
+          const row = [
+            `"${dateFormatted}"`,
+            `"${cfg.name}"`,
+            formatCsvNumber(m.saldoInicial),
+            formatCsvNumber(m.pgto),
+            formatCsvNumber(prestirol),
+            formatCsvNumber(prestService),
+            formatCsvNumber(prestEngenho),
+            formatCsvNumber(m.totalSaidas),
+            formatCsvNumber(m.saldoFinal),
+            formatCsvNumber(m.sicoob),
+            formatCsvNumber(m.totalGeral)
+          ];
+          rows.push(row.join(";"));
         });
 
-        const kpi = calculateConsolidated();
-        const totalPgto = UNIT_CONFIGS.reduce((acc, cfg) => roundCents(acc + (appState.units[cfg.id].pgto || 0)), 0);
-        const totalExtras = UNIT_CONFIGS.reduce((acc, cfg) => {
-          const calc = calculateUnitTotals(cfg, appState.units[cfg.id]);
-          return roundCents(acc + calc.extrasSum);
-        }, 0);
+        const cons = computeConsolidated();
+        rows.push("");
+        rows.push(`"RESUMO CONSOLIDADO (${dateFormatted})";""`);
+        rows.push(`"Saldo Inicial Total";${formatCsvNumber(cons.saldoInicialTotal)}`);
+        rows.push(`"Total de Saídas";${formatCsvNumber(cons.totalSaidas)}`);
+        rows.push(`"Saldo Final Total";${formatCsvNumber(cons.saldoFinalTotal)}`);
+        rows.push(`"Total Sicoob";${formatCsvNumber(cons.totalSicoob)}`);
+        rows.push(`"Disponibilidade Total Consolidada";${formatCsvNumber(cons.disponibilidadeTotal)}`);
 
-        rows.push([
-          dateFormatted,
-          "TOTAL CONSOLIDADO",
-          formatCsvNumber(kpi.saldoInicialTotal),
-          formatCsvNumber(totalPgto),
-          formatCsvNumber(totalExtras),
-          "-",
-          formatCsvNumber(kpi.totalSaidas),
-          formatCsvNumber(kpi.saldoFinalTotal),
-          formatCsvNumber(kpi.totalSicoob),
-          formatCsvNumber(kpi.disponibilidadeTotal)
-        ]);
+        const csvContent = "\uFEFF" + rows.join("\r\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `fechamento-caixa_${appState.date || "sem-data"}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
 
-        const csvContent = "\uFEFF" + rows
-          .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(";"))
-          .join("\r\n");
-
-        downloadFile(csvContent, `fechamento-caixa-${appState.date}.csv`, "text/csv;charset=utf-8;");
-        showToast("Planilha CSV gerada com sucesso!", "success");
+        showToast("Arquivo CSV exportado com sucesso!", "success");
       }
 
-      // Funcionalidade: Exportar / Importar Backup JSON
-      function exportJson() {
-        const payload = JSON.stringify(appState, null, 2);
-        downloadFile(payload, `backup-fechamento-caixa-${appState.date}.json`, "application/json;charset=utf-8;");
+      // Exportação e Importação Backup JSON (inclui dia atual + histórico)
+      function exportJsonBackup() {
+        const payload = {
+          app: "Fechamento de Caixa",
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          currentState: appState,
+          history: dayHistory
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `backup-fechamento-caixa_${appState.date || getTodayISO()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
         showToast("Backup (.json) exportado!", "success");
       }
 
-      function handleImportJson(file) {
+      function handleImportJsonFile(event) {
+        const file = event.target.files && event.target.files[0];
         if (!file) return;
+
         const reader = new FileReader();
         reader.onload = (e) => {
           try {
             const parsed = JSON.parse(e.target.result);
-            applyLoadedState(parsed);
-            syncInputsFromState();
-            saveToStorage();
-            showToast("Backup importado e restaurado com sucesso!", "success");
+            if (!parsed || typeof parsed !== "object") {
+              throw new Error("Arquivo inválido");
+            }
+
+            if (parsed.currentState && parsed.currentState.units) {
+              appState = normalizeState(parsed.currentState);
+              if (Array.isArray(parsed.history)) {
+                dayHistory = parsed.history.map((entry) => ({
+                  id: entry.id || `${entry.data?.date || "dia"}_${Date.now()}`,
+                  savedAt: entry.savedAt || new Date().toISOString(),
+                  data: normalizeState(entry.data || entry)
+                }));
+              }
+            } else if (parsed.units) {
+              appState = normalizeState(parsed);
+            } else {
+              throw new Error("Estrutura de dados não reconhecida");
+            }
+
+            populateInputsFromState();
+            recalculateAll();
+            renderHistory();
+            saveStateToStorage(true);
+            showToast("Backup importado e salvo com sucesso!", "success");
           } catch (err) {
-            showToast("Arquivo de backup inválido ou corrompido.", "error");
+            console.error("Erro ao importar JSON:", err);
+            showToast("Erro ao importar: verifique se o arquivo .json é válido.", "error");
+          } finally {
+            event.target.value = "";
           }
         };
-        reader.readAsText(file, "UTF-8");
+        reader.readAsText(file);
       }
 
-      function downloadFile(content, filename, mimeType) {
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
-      // Toast Notification
-      function showToast(message, type = "info") {
+      // Toast helper
+      function showToast(message, type = "default") {
         const container = document.getElementById("toastContainer");
         const toast = document.createElement("div");
-        toast.className = `toast toast-${type}`;
+        toast.className = `toast ${type === "success" ? "toast-success" : type === "error" ? "toast-error" : ""}`;
         toast.textContent = message;
         container.appendChild(toast);
 
@@ -1736,51 +2025,46 @@
           toast.classList.remove("show");
           setTimeout(() => {
             if (toast.parentNode) toast.parentNode.removeChild(toast);
-          }, 250);
-        }, 3200);
+          }, 240);
+        }, 3000);
       }
 
-      // Inicialização
+      // Inicialização e eventos gerais
       function init() {
-        loadFromStorage();
+        loadStateFromStorage();
         renderUnitsGrid();
-        syncInputsFromState();
+        renderHistory();
+        updateSaveBadge();
 
-        // Data do fechamento
-        const dateInput = document.getElementById("closingDate");
-        dateInput.addEventListener("change", (e) => {
+        document.getElementById("closingDate").addEventListener("change", (e) => {
           appState.date = e.target.value || getTodayISO();
-          saveToStorage();
+          saveStateToStorage(true);
         });
 
-        // Botões da barra de ações
         document.getElementById("btnNewDay").addEventListener("click", openNewDayModal);
         document.getElementById("closeModalBtn").addEventListener("click", closeNewDayModal);
         document.getElementById("cancelNewDayBtn").addEventListener("click", closeNewDayModal);
         document.getElementById("confirmNewDayBtn").addEventListener("click", executeNewDay);
 
         document.getElementById("newDayModal").addEventListener("click", (e) => {
-          if (e.target.id === "newDayModal") closeNewDayModal();
-        });
-
-        document.getElementById("btnCopySummary").addEventListener("click", copySummary);
-        document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
-        document.getElementById("btnExportJson").addEventListener("click", exportJson);
-
-        const importInput = document.getElementById("importJsonInput");
-        document.getElementById("btnImportJson").addEventListener("click", () => {
-          importInput.value = "";
-          importInput.click();
-        });
-        importInput.addEventListener("change", (e) => {
-          if (e.target.files && e.target.files[0]) {
-            handleImportJson(e.target.files[0]);
+          if (e.target.id === "newDayModal") {
+            closeNewDayModal();
           }
         });
 
-        if (appState.updatedAt) {
-          updateSaveBadge(true);
-        }
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            closeNewDayModal();
+          }
+        });
+
+        document.getElementById("btnCopySummary").addEventListener("click", copySummaryToClipboard);
+        document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
+        document.getElementById("btnExportJson").addEventListener("click", exportJsonBackup);
+
+        const importInput = document.getElementById("importJsonInput");
+        document.getElementById("btnImportJson").addEventListener("click", () => importInput.click());
+        importInput.addEventListener("change", handleImportJsonFile);
       }
 
       document.addEventListener("DOMContentLoaded", init);
